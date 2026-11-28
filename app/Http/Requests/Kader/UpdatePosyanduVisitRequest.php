@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Kader;
 
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\Child;
 use App\Models\PosyanduVisit;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class UpdatePosyanduVisitRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         /** @var PosyanduVisit|null $visit */

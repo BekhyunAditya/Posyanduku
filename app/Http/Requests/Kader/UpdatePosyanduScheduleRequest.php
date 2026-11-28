@@ -3,12 +3,15 @@
 namespace App\Http\Requests\Kader;
 
 use App\Enums\PosyanduActivityType;
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\PosyanduSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdatePosyanduScheduleRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         /** @var PosyanduSchedule|null $schedule */

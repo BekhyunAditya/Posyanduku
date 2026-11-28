@@ -3,12 +3,15 @@
 namespace App\Http\Requests\Kader;
 
 use App\Enums\PosyanduActivityType;
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\PosyanduSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StorePosyanduScheduleRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         return $this->user()?->can('create', PosyanduSchedule::class) ?? false;

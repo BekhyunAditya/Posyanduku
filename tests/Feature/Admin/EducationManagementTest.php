@@ -5,6 +5,14 @@ use App\Models\EducationCategory;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required article fields', [
+    'category id' => ['education_category_id'],
+    'title' => ['title'],
+    'content' => ['content'],
+    'minimum age' => ['min_age_months'],
+    'maximum age' => ['max_age_months'],
+]);
+
 it('allows admin to manage education categories and articles', function () {
     $admin = User::factory()->admin()->create();
 
@@ -100,3 +108,166 @@ it('validates age range on education articles and blocks non-admin access', func
         ->post(route('admin.education.articles.store'), [])
         ->assertForbidden();
 });
+
+it('normalizes slugs before uniqueness checks and rejects thumbnails exceeding the database limit', function () {
+    $admin = User::factory()->admin()->create();
+    $category = EducationCategory::factory()->create(['slug' => 'gizi-balita']);
+    $otherCategory = EducationCategory::factory()->create(['slug' => 'kesehatan-balita']);
+    $article = EducationArticle::factory()->create([
+        'education_category_id' => $category->id,
+        'slug' => 'menu-sehat',
+    ]);
+    $otherArticle = EducationArticle::factory()->create([
+        'education_category_id' => $otherCategory->id,
+        'slug' => 'menu-lain',
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.education.categories.store'), [
+            'name' => 'Kategori Duplikat',
+            'slug' => 'Gizi Balita',
+        ])
+        ->assertSessionHasErrors('slug');
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.categories.update', $otherCategory), [
+            'name' => $otherCategory->name,
+            'slug' => 'Gizi Balita',
+        ])
+        ->assertSessionHasErrors('slug');
+
+    $this->actingAs($admin)
+        ->post(route('admin.education.articles.store'), [
+            'education_category_id' => $otherCategory->id,
+            'title' => 'Artikel Duplikat',
+            'slug' => 'Menu Sehat',
+            'content' => 'Konten artikel.',
+            'min_age_months' => 0,
+            'max_age_months' => 60,
+        ])
+        ->assertSessionHasErrors('slug');
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.articles.update', $article), [
+            'education_category_id' => $category->id,
+            'title' => 'Artikel Menu Sehat',
+            'slug' => 'Menu Lain',
+            'content' => 'Konten artikel.',
+            'min_age_months' => 0,
+            'max_age_months' => 60,
+        ])
+        ->assertSessionHasErrors('slug');
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.articles.update', $article), [
+            'education_category_id' => $category->id,
+            'title' => 'Artikel dengan Thumbnail Panjang',
+            'content' => 'Konten artikel.',
+            'min_age_months' => 0,
+            'max_age_months' => 60,
+            'thumbnail_url' => str_repeat('a', 256),
+        ])
+        ->assertSessionHasErrors('thumbnail_url');
+
+    expect($otherArticle->fresh()->slug)->toBe('menu-lain');
+});
+
+it('requires core fields when creating an education article', function (string $field) {
+    $admin = User::factory()->admin()->create();
+    $category = EducationCategory::factory()->create();
+    $payload = [
+        'education_category_id' => $category->id,
+        'title' => 'Artikel Contoh',
+        'content' => 'Konten artikel.',
+        'min_age_months' => 0,
+        'max_age_months' => 60,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.education.articles.store'), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required article fields');
+
+it('requires core fields when updating an education article', function (string $field) {
+    $admin = User::factory()->admin()->create();
+    $category = EducationCategory::factory()->create();
+    $article = EducationArticle::factory()->create(['education_category_id' => $category->id]);
+    $payload = [
+        'education_category_id' => $category->id,
+        'title' => 'Artikel Contoh',
+        'content' => 'Konten artikel.',
+        'min_age_months' => 0,
+        'max_age_months' => 60,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.articles.update', $article), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required article fields');
+
+it('rejects invalid category ids and article age ranges on store and update', function () {
+    $admin = User::factory()->admin()->create();
+    $category = EducationCategory::factory()->create();
+    $article = EducationArticle::factory()->create(['education_category_id' => $category->id]);
+    $payload = [
+        'education_category_id' => 999999,
+        'title' => 'Artikel Contoh',
+        'content' => 'Konten artikel.',
+        'min_age_months' => 24,
+        'max_age_months' => 12,
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.education.articles.store'), $payload)
+        ->assertSessionHasErrors(['education_category_id', 'max_age_months']);
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.articles.update', $article), $payload)
+        ->assertSessionHasErrors(['education_category_id', 'max_age_months']);
+});
+
+it('requires category names on create and update and allows valid category updates', function () {
+    $admin = User::factory()->admin()->create();
+    $category = EducationCategory::factory()->create(['name' => 'Kategori Lama']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.education.categories.store'), [])
+        ->assertSessionHasErrors('name');
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.categories.update', $category), [])
+        ->assertSessionHasErrors('name');
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.categories.update', $category), [
+            'name' => 'Kategori Baru',
+            'sort_order' => 2,
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('admin.education.index'));
+
+    expect($category->fresh()->name)->toBe('Kategori Baru')
+        ->and($category->fresh()->slug)->toBe('kategori-baru');
+});
+
+it('rejects invalid category sort orders and active flags on store and update', function (string $field, mixed $value) {
+    $admin = User::factory()->admin()->create();
+    $category = EducationCategory::factory()->create();
+    $payload = [
+        'name' => 'Kategori Contoh',
+        $field => $value,
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.education.categories.store'), $payload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($admin)
+        ->put(route('admin.education.categories.update', $category), $payload)
+        ->assertSessionHasErrors($field);
+})->with([
+    'negative sort order' => ['sort_order', -1],
+    'non-boolean active flag' => ['is_active', 'aktif'],
+]);

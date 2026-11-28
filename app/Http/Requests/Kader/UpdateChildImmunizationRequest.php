@@ -4,6 +4,7 @@ namespace App\Http\Requests\Kader;
 
 use App\Enums\ImmunizationStatus;
 use App\Enums\VerificationStatus;
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\Child;
 use App\Models\ChildImmunization;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateChildImmunizationRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         /** @var ChildImmunization|null $immunization */
@@ -37,7 +40,13 @@ class UpdateChildImmunizationRequest extends FormRequest
                     ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.$birthDate],
                 ),
             ],
-            'verification_status' => ['sometimes', Rule::enum(VerificationStatus::class)],
+            'verification_status' => [
+                'sometimes',
+                Rule::in([
+                    VerificationStatus::Unverified->value,
+                    VerificationStatus::PendingNakes->value,
+                ]),
+            ],
             'verified_by_name' => [
                 Rule::when(
                     $this->input('verification_status') === VerificationStatus::VerifiedNakes->value,

@@ -6,6 +6,21 @@ use App\Models\PosyanduSchedule;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required posyandu schedule fields', [
+    'title' => ['title'],
+    'activity type' => ['activity_type'],
+    'scheduled date' => ['scheduled_date'],
+    'start time' => ['start_time'],
+    'location' => ['location'],
+]);
+
+dataset('invalid posyandu schedule values', [
+    'invalid activity type' => ['activity_type', 'unknown'],
+    'invalid scheduled date' => ['scheduled_date', 'not-a-date'],
+    'invalid start time' => ['start_time', '25:90'],
+    'end time before start' => ['end_time', '07:00'],
+]);
+
 it('allows verified kader to create, list, update, and delete posyandu schedules for their own posyandu', function () {
     $posyanduA = Posyandu::factory()->create();
     $posyanduB = Posyandu::factory()->create();
@@ -101,3 +116,61 @@ it('validates schedule times and forbids cross-posyandu or unverified kader mana
     $this->actingAs($kaderB)->delete(route('kader.schedules.destroy', $scheduleA))->assertForbidden();
     $this->actingAs($unverifiedKaderA)->post(route('kader.schedules.store'), $validPayload)->assertForbidden();
 });
+
+it('requires core fields when creating a posyandu schedule', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $payload = [
+        'title' => 'Jadwal Bulanan',
+        'activity_type' => PosyanduActivityType::Weighing->value,
+        'scheduled_date' => today()->addDays(3)->toDateString(),
+        'start_time' => '08:00',
+        'location' => 'Balai RW',
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->post(route('kader.schedules.store'), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required posyandu schedule fields');
+
+it('requires core fields when updating a posyandu schedule', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $schedule = PosyanduSchedule::factory()->create(['posyandu_id' => $posyandu->id]);
+    $payload = [
+        'title' => 'Jadwal Bulanan',
+        'activity_type' => PosyanduActivityType::Weighing->value,
+        'scheduled_date' => today()->addDays(3)->toDateString(),
+        'start_time' => '08:00',
+        'location' => 'Balai RW',
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->put(route('kader.schedules.update', $schedule), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required posyandu schedule fields');
+
+it('rejects invalid schedule data on store and update', function (string $field, string $value) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $schedule = PosyanduSchedule::factory()->create(['posyandu_id' => $posyandu->id]);
+    $payload = [
+        'title' => 'Jadwal Bulanan',
+        'activity_type' => PosyanduActivityType::Weighing->value,
+        'scheduled_date' => today()->addDays(3)->toDateString(),
+        'start_time' => '08:00',
+        'end_time' => '10:00',
+        'location' => 'Balai RW',
+        $field => $value,
+    ];
+
+    $this->actingAs($kader)
+        ->post(route('kader.schedules.store'), $payload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($kader)
+        ->put(route('kader.schedules.update', $schedule), $payload)
+        ->assertSessionHasErrors($field);
+})->with('invalid posyandu schedule values');

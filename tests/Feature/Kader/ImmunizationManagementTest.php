@@ -8,7 +8,12 @@ use App\Models\ImmunizationSchedule;
 use App\Models\Posyandu;
 use App\Models\User;
 
-it('allows verified kader to record, update verification status, and delete child immunizations', function () {
+dataset('required immunization fields', [
+    'schedule id' => ['immunization_schedule_id'],
+    'status' => ['status'],
+]);
+
+it('allows verified kader to record and update child immunizations without self-verifying them', function () {
     $posyandu = Posyandu::factory()->create();
     $kader = User::factory()->kader($posyandu)->create();
     $child = Child::factory()->create([
@@ -37,20 +42,31 @@ it('allows verified kader to record, update verification status, and delete chil
         ->and($record->verification_status)->toBe(VerificationStatus::PendingNakes)
         ->and($record->verified_at)->toBeNull();
 
-    // Update verification status to verified_nakes with health worker name
+    // Kader can leave the record waiting for a health worker's verification.
+    $this->actingAs($kader)
+        ->put(route('kader.immunizations.update', [$child, $record]), [
+            'status' => ImmunizationStatus::Recorded->value,
+            'administered_at' => now()->subMonths(5)->toDateString(),
+            'verification_status' => VerificationStatus::PendingNakes->value,
+            'location' => 'Puskesmas Sukamaju',
+        ])
+        ->assertRedirect(route('kader.children.show', $child));
+
+    expect($record->fresh()->verification_status)->toBe(VerificationStatus::PendingNakes)
+        ->and($record->fresh()->verified_by_name)->toBeNull()
+        ->and($record->fresh()->verified_at)->toBeNull();
+
     $this->actingAs($kader)
         ->put(route('kader.immunizations.update', [$child, $record]), [
             'status' => ImmunizationStatus::Recorded->value,
             'administered_at' => now()->subMonths(5)->toDateString(),
             'verification_status' => VerificationStatus::VerifiedNakes->value,
             'verified_by_name' => 'Bidan Rina, A.Md.Keb',
-            'location' => 'Puskesmas Sukamaju',
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertSessionHasErrors('verification_status');
 
-    expect($record->fresh()->verification_status)->toBe(VerificationStatus::VerifiedNakes)
-        ->and($record->fresh()->verified_by_name)->toBe('Bidan Rina, A.Md.Keb')
-        ->and($record->fresh()->verified_at)->not->toBeNull();
+    expect($record->fresh()->verification_status)->toBe(VerificationStatus::PendingNakes)
+        ->and($record->fresh()->verified_by_name)->toBeNull();
 
     // Delete immunization record
     $this->actingAs($kader)
@@ -75,7 +91,7 @@ it('validates administered_at and verified_by_name requirements on immunization 
             'status' => ImmunizationStatus::Recorded->value,
             'verification_status' => VerificationStatus::VerifiedNakes->value,
         ])
-        ->assertSessionHasErrors(['administered_at', 'verified_by_name']);
+        ->assertSessionHasErrors(['administered_at', 'verification_status', 'verified_by_name']);
 });
 
 it('forbids cross-posyandu kader, unverified kader, parents, and admin from modifying immunizations', function () {
@@ -116,3 +132,85 @@ it('forbids cross-posyandu kader, unverified kader, parents, and admin from modi
         ->put(route('kader.immunizations.update', [$otherChildA, $recordA]), $payload)
         ->assertNotFound();
 });
+
+it('requires schedule and status when recording an immunization', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $schedule = ImmunizationSchedule::factory()->create();
+    $payload = [
+        'immunization_schedule_id' => $schedule->id,
+        'status' => ImmunizationStatus::Recorded->value,
+        'administered_at' => today()->toDateString(),
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->post(route('kader.immunizations.store', $child), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required immunization fields');
+
+it('requires status when updating an immunization', function () {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $schedule = ImmunizationSchedule::factory()->create();
+    $immunization = ChildImmunization::factory()->create([
+        'child_id' => $child->id,
+        'immunization_schedule_id' => $schedule->id,
+        'recorded_by' => $kader->id,
+    ]);
+
+    $this->actingAs($kader)
+        ->put(route('kader.immunizations.update', [$child, $immunization]), [])
+        ->assertSessionHasErrors('status');
+});
+
+it('rejects invalid immunization schedule, status, and administration date', function (string $field, mixed $value) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $schedule = ImmunizationSchedule::factory()->create();
+    $immunization = ChildImmunization::factory()->create([
+        'child_id' => $child->id,
+        'immunization_schedule_id' => $schedule->id,
+        'recorded_by' => $kader->id,
+    ]);
+    $payload = [
+        'immunization_schedule_id' => $schedule->id,
+        'status' => ImmunizationStatus::Recorded->value,
+        'administered_at' => today()->toDateString(),
+        $field => $value,
+    ];
+
+    $this->actingAs($kader)
+        ->post(route('kader.immunizations.store', $child), $payload)
+        ->assertSessionHasErrors($field);
+
+    if ($field === 'immunization_schedule_id') {
+        return;
+    }
+
+    $updatePayload = [
+        'status' => ImmunizationStatus::Recorded->value,
+        'administered_at' => today()->toDateString(),
+        $field => $value,
+    ];
+
+    $this->actingAs($kader)
+        ->put(route('kader.immunizations.update', [$child, $immunization]), $updatePayload)
+        ->assertSessionHasErrors($field);
+})->with([
+    'unknown schedule' => ['immunization_schedule_id', 999999],
+    'invalid status' => ['status', 'unknown'],
+    'future administration date' => ['administered_at', '2999-01-01'],
+]);

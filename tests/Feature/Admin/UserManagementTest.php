@@ -5,6 +5,19 @@ use App\Models\Posyandu;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required user creation fields', [
+    'name' => ['name'],
+    'email' => ['email'],
+    'password' => ['password'],
+    'role' => ['role'],
+]);
+
+dataset('required user update fields', [
+    'name' => ['name'],
+    'email' => ['email'],
+    'role' => ['role'],
+]);
+
 it('allows admin to list, filter, create, update, verify kader, and delete users', function () {
     $admin = User::factory()->admin()->create();
     $posyandu = Posyandu::factory()->create();
@@ -106,3 +119,133 @@ it('validates required posyandu_id when creating a kader and forbids non-admin a
         ->post(route('admin.users.store'), [])
         ->assertForbidden();
 });
+
+it('prevents new assignments to inactive posyandus while preserving existing assignments', function () {
+    $admin = User::factory()->admin()->create();
+    $activePosyandu = Posyandu::factory()->create(['is_active' => true]);
+    $inactivePosyandu = Posyandu::factory()->create(['is_active' => false]);
+    $existingKader = User::factory()->kader($inactivePosyandu)->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), [
+            'name' => 'Kader Baru',
+            'email' => 'kader.nonaktif@posyanduku.test',
+            'password' => 'password123',
+            'role' => UserRole::Kader->value,
+            'posyandu_id' => $inactivePosyandu->id,
+        ])
+        ->assertSessionHasErrors('posyandu_id');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.users.update', $existingKader), [
+            'name' => $existingKader->name,
+            'email' => $existingKader->email,
+            'role' => UserRole::Kader->value,
+            'posyandu_id' => $inactivePosyandu->id,
+        ])
+        ->assertRedirect(route('admin.users.index'));
+
+    $activeKader = User::factory()->kader($activePosyandu)->create();
+    $this->actingAs($admin)
+        ->patch(route('admin.users.update', $activeKader), [
+            'name' => $activeKader->name,
+            'email' => $activeKader->email,
+            'role' => UserRole::Kader->value,
+            'posyandu_id' => $inactivePosyandu->id,
+        ])
+        ->assertSessionHasErrors('posyandu_id');
+});
+
+it('requires core fields when creating an admin-managed user', function (string $field) {
+    $admin = User::factory()->admin()->create();
+    $posyandu = Posyandu::factory()->create();
+    $payload = [
+        'name' => 'Pengguna Contoh',
+        'email' => 'contoh@posyanduku.test',
+        'password' => 'password123',
+        'role' => UserRole::OrangTua->value,
+        'posyandu_id' => $posyandu->id,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required user creation fields');
+
+it('requires core fields when updating an admin-managed user', function (string $field) {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->orangTua()->create();
+    $payload = [
+        'name' => $target->name,
+        'email' => $target->email,
+        'role' => UserRole::OrangTua->value,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.users.update', $target), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required user update fields');
+
+it('rejects invalid role, email, and posyandu values on user creation and update', function (string $field, mixed $value) {
+    $admin = User::factory()->admin()->create();
+    $posyandu = Posyandu::factory()->create();
+    $target = User::factory()->orangTua()->create();
+    $storePayload = [
+        'name' => 'Pengguna Contoh',
+        'email' => 'contoh@posyanduku.test',
+        'password' => 'password123',
+        'role' => UserRole::Kader->value,
+        'posyandu_id' => $posyandu->id,
+        $field => $value,
+    ];
+    $updatePayload = [
+        'name' => $target->name,
+        'email' => $target->email,
+        'role' => UserRole::Kader->value,
+        'posyandu_id' => $posyandu->id,
+        $field => $value,
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), $storePayload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.users.update', $target), $updatePayload)
+        ->assertSessionHasErrors($field);
+})->with([
+    'invalid role' => ['role', 'unknown'],
+    'invalid email' => ['email', 'not-an-email'],
+    'unknown posyandu' => ['posyandu_id', 999999],
+]);
+
+it('rejects non-boolean active flags on user create and update', function (mixed $value) {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->orangTua()->create();
+    $storePayload = [
+        'name' => 'Pengguna Contoh',
+        'email' => 'contoh@posyanduku.test',
+        'password' => 'password123',
+        'role' => UserRole::OrangTua->value,
+        'is_active' => $value,
+    ];
+    $updatePayload = [
+        'name' => $target->name,
+        'email' => $target->email,
+        'role' => UserRole::OrangTua->value,
+        'is_active' => $value,
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), $storePayload)
+        ->assertSessionHasErrors('is_active');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.users.update', $target), $updatePayload)
+        ->assertSessionHasErrors('is_active');
+})->with([
+    'text value' => ['aktif'],
+    'out-of-range integer' => [2],
+]);

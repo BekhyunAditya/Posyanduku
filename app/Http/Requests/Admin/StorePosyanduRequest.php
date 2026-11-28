@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\Posyandu;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StorePosyanduRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         return (bool) ($this->user()?->is_active && $this->user()->isAdmin());

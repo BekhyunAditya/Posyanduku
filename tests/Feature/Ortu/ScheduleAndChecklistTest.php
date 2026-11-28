@@ -9,6 +9,12 @@ use App\Models\User;
 use Database\Seeders\ChecklistTemplateSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required checklist fields', [
+    'child id' => ['child_id'],
+    'template id' => ['checklist_template_id'],
+    'completion status' => ['is_completed'],
+]);
+
 it('shows only published schedules of the childs posyandu and open follow-ups for the owning parent', function () {
     $posyanduA = Posyandu::factory()->create();
     $posyanduB = Posyandu::factory()->create();
@@ -124,3 +130,87 @@ it('tracks interactive posyandu readiness checklist progress from 0/4 to 4/4 and
         ])
         ->assertForbidden();
 });
+
+it('rejects checklist schedules that do not belong to the selected child', function () {
+    $this->seed(ChecklistTemplateSeeder::class);
+
+    $posyanduA = Posyandu::factory()->create();
+    $posyanduB = Posyandu::factory()->create();
+    $parent = User::factory()->orangTua()->create();
+    $childA = Child::factory()->create([
+        'parent_id' => $parent->id,
+        'posyandu_id' => $posyanduA->id,
+    ]);
+    Child::factory()->create([
+        'parent_id' => $parent->id,
+        'posyandu_id' => $posyanduB->id,
+    ]);
+    $scheduleB = PosyanduSchedule::factory()->create([
+        'posyandu_id' => $posyanduB->id,
+        'scheduled_date' => now()->addDays(3)->toDateString(),
+        'is_published' => true,
+    ]);
+    $template = ChecklistTemplate::query()->activeOrdered()->firstOrFail();
+
+    $this->actingAs($parent)
+        ->post(route('ortu.checklist.toggle'), [
+            'child_id' => $childA->id,
+            'posyandu_schedule_id' => $scheduleB->id,
+            'checklist_template_id' => $template->id,
+            'is_completed' => true,
+        ])
+        ->assertSessionHasErrors(['posyandu_schedule_id']);
+
+    $inactiveTemplate = ChecklistTemplate::factory()->create(['is_active' => false]);
+
+    $this->actingAs($parent)
+        ->post(route('ortu.checklist.toggle'), [
+            'child_id' => $childA->id,
+            'checklist_template_id' => $inactiveTemplate->id,
+            'is_completed' => true,
+        ])
+        ->assertSessionHasErrors(['checklist_template_id']);
+});
+
+it('requires checklist fields and rejects invalid completion values', function (string $field) {
+    $this->seed(ChecklistTemplateSeeder::class);
+    $posyandu = Posyandu::factory()->create();
+    $parent = User::factory()->orangTua()->create(['posyandu_id' => $posyandu->id]);
+    $child = Child::factory()->create([
+        'parent_id' => $parent->id,
+        'posyandu_id' => $posyandu->id,
+    ]);
+    $template = ChecklistTemplate::query()->activeOrdered()->firstOrFail();
+    $payload = [
+        'child_id' => $child->id,
+        'checklist_template_id' => $template->id,
+        'is_completed' => true,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($parent)
+        ->post(route('ortu.checklist.toggle'), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required checklist fields');
+
+it('rejects non-boolean checklist completion values', function (mixed $value) {
+    $this->seed(ChecklistTemplateSeeder::class);
+    $posyandu = Posyandu::factory()->create();
+    $parent = User::factory()->orangTua()->create(['posyandu_id' => $posyandu->id]);
+    $child = Child::factory()->create([
+        'parent_id' => $parent->id,
+        'posyandu_id' => $posyandu->id,
+    ]);
+    $template = ChecklistTemplate::query()->activeOrdered()->firstOrFail();
+
+    $this->actingAs($parent)
+        ->post(route('ortu.checklist.toggle'), [
+            'child_id' => $child->id,
+            'checklist_template_id' => $template->id,
+            'is_completed' => $value,
+        ])
+        ->assertSessionHasErrors('is_completed');
+})->with([
+    'text value' => ['selesai'],
+    'out-of-range integer' => [2],
+]);

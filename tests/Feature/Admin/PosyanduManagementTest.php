@@ -4,6 +4,16 @@ use App\Models\Posyandu;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required posyandu fields', [
+    'name' => ['name'],
+    'address' => ['address'],
+]);
+
+dataset('invalid posyandu active flags', [
+    'text value' => ['aktif'],
+    'out-of-range integer' => [2],
+]);
+
 it('allows admin to perform full CRUD on posyandus', function () {
     $admin = User::factory()->admin()->create();
 
@@ -69,3 +79,53 @@ it('rejects duplicate posyandu code and blocks non-admin access', function () {
         ->get(route('admin.posyandus.index'))
         ->assertForbidden();
 });
+
+it('requires name and address when creating and updating a posyandu', function (string $field) {
+    $admin = User::factory()->admin()->create();
+    $posyandu = Posyandu::factory()->create();
+    $payload = [
+        'name' => 'Posyandu Contoh',
+        'address' => 'Jalan Contoh',
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.posyandus.store'), $payload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($admin)
+        ->put(route('admin.posyandus.update', $posyandu), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required posyandu fields');
+
+it('rejects duplicate codes on posyandu updates', function () {
+    $admin = User::factory()->admin()->create();
+    $posyandu = Posyandu::factory()->create(['code' => 'POS-CURRENT']);
+    Posyandu::factory()->create(['code' => 'POS-OTHER']);
+
+    $this->actingAs($admin)
+        ->put(route('admin.posyandus.update', $posyandu), [
+            'name' => 'Posyandu Contoh',
+            'address' => 'Jalan Contoh',
+            'code' => 'POS-OTHER',
+        ])
+        ->assertSessionHasErrors('code');
+});
+
+it('rejects invalid active flags on posyandu create and update', function (mixed $value) {
+    $admin = User::factory()->admin()->create();
+    $posyandu = Posyandu::factory()->create();
+    $payload = [
+        'name' => 'Posyandu Contoh',
+        'address' => 'Jalan Contoh',
+        'is_active' => $value,
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.posyandus.store'), $payload)
+        ->assertSessionHasErrors('is_active');
+
+    $this->actingAs($admin)
+        ->put(route('admin.posyandus.update', $posyandu), $payload)
+        ->assertSessionHasErrors('is_active');
+})->with('invalid posyandu active flags');

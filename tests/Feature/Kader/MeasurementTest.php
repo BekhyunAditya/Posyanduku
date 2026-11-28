@@ -6,6 +6,20 @@ use App\Models\Posyandu;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required measurement fields', [
+    'measurement date' => ['measured_at'],
+    'weight' => ['weight_kg'],
+    'height' => ['height_cm'],
+]);
+
+dataset('invalid measurement values', [
+    'negative weight' => ['weight_kg', -0.1],
+    'height above range' => ['height_cm', 151],
+    'head circumference above range' => ['head_circumference_cm', 66],
+    'invalid date' => ['measured_at', 'not-a-date'],
+    'future date' => ['measured_at', '2999-01-01'],
+]);
+
 it('allows verified kader to create, update, and delete measurements while recalculating deltas chronologically', function () {
     $posyandu = Posyandu::factory()->create();
     $kader = User::factory()->kader($posyandu)->create();
@@ -134,3 +148,72 @@ it('forbids cross-posyandu kader, unverified kader, parents, and admin from reco
         ->put(route('kader.measurements.update', [$otherChildA, $measurementA]), $payload)
         ->assertNotFound();
 });
+
+it('requires all measurement fields when storing a measurement', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $payload = [
+        'measured_at' => today()->toDateString(),
+        'weight_kg' => 9,
+        'height_cm' => 75,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->post(route('kader.measurements.store', $child), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required measurement fields');
+
+it('requires all measurement fields when updating a measurement', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $measurement = GrowthMeasurement::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+    ]);
+    $payload = [
+        'measured_at' => today()->toDateString(),
+        'weight_kg' => 9,
+        'height_cm' => 75,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->put(route('kader.measurements.update', [$child, $measurement]), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required measurement fields');
+
+it('rejects invalid measurements on store and update', function (string $field, mixed $value) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $measurement = GrowthMeasurement::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+    ]);
+    $payload = [
+        'measured_at' => today()->toDateString(),
+        'weight_kg' => 9,
+        'height_cm' => 75,
+        $field => $value,
+    ];
+
+    $this->actingAs($kader)
+        ->post(route('kader.measurements.store', $child), $payload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($kader)
+        ->put(route('kader.measurements.update', [$child, $measurement]), $payload)
+        ->assertSessionHasErrors($field);
+})->with('invalid measurement values');

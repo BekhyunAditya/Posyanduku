@@ -6,6 +6,19 @@ use App\Models\Posyandu;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required child profile fields', [
+    'name' => ['name'],
+    'birth date' => ['birth_date'],
+    'gender' => ['gender'],
+]);
+
+dataset('invalid child birth measurements', [
+    'negative birth weight' => ['birth_weight_kg', -0.1],
+    'birth weight above range' => ['birth_weight_kg', 8.1],
+    'birth height above range' => ['birth_height_cm', 71],
+    'unknown blood type' => ['blood_type', 'X'],
+]);
+
 it('allows parent to create, view, update, and delete their own child profile', function () {
     $posyandu = Posyandu::factory()->create(['code' => 'POS-MLT-01']);
     $parent = User::factory()->orangTua()->create(['posyandu_id' => null]);
@@ -114,3 +127,90 @@ it('validates future birth dates and invalid posyandu codes on child store', fun
         ])
         ->assertSessionHasErrors(['birth_date', 'posyandu_code']);
 });
+
+it('rejects conflicting posyandu id and code on child store and update', function () {
+    $posyanduA = Posyandu::factory()->create(['code' => 'POS-A']);
+    $posyanduB = Posyandu::factory()->create(['code' => 'POS-B']);
+    $parent = User::factory()->orangTua()->create();
+
+    $this->actingAs($parent)
+        ->post(route('ortu.children.store'), [
+            'name' => 'Aruna',
+            'birth_date' => now()->subMonths(12)->toDateString(),
+            'gender' => 'P',
+            'posyandu_id' => $posyanduA->id,
+            'posyandu_code' => $posyanduB->code,
+        ])
+        ->assertSessionHasErrors(['posyandu_code']);
+
+    $child = Child::factory()->create([
+        'parent_id' => $parent->id,
+        'posyandu_id' => $posyanduA->id,
+    ]);
+
+    $this->actingAs($parent)
+        ->put(route('ortu.children.update', $child), [
+            'name' => $child->name,
+            'birth_date' => $child->birth_date->toDateString(),
+            'gender' => $child->gender->value,
+            'posyandu_id' => $posyanduA->id,
+            'posyandu_code' => $posyanduB->code,
+        ])
+        ->assertSessionHasErrors(['posyandu_code']);
+
+    expect($child->fresh()->posyandu_id)->toBe($posyanduA->id);
+});
+
+it('requires core fields when storing a child profile', function (string $field) {
+    $parent = User::factory()->orangTua()->create();
+    $payload = [
+        'name' => 'Anak Contoh',
+        'birth_date' => today()->subYear()->toDateString(),
+        'gender' => 'L',
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($parent)
+        ->post(route('ortu.children.store'), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required child profile fields');
+
+it('requires core fields when updating a child profile', function (string $field) {
+    $parent = User::factory()->orangTua()->create();
+    $child = Child::factory()->create(['parent_id' => $parent->id]);
+    $payload = [
+        'name' => $child->name,
+        'birth_date' => $child->birth_date->toDateString(),
+        'gender' => $child->gender->value,
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($parent)
+        ->put(route('ortu.children.update', $child), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required child profile fields');
+
+it('rejects invalid child birth measurements on store and update', function (string $field, mixed $value) {
+    $parent = User::factory()->orangTua()->create();
+    $child = Child::factory()->create(['parent_id' => $parent->id]);
+    $storePayload = [
+        'name' => 'Anak Contoh',
+        'birth_date' => today()->subYear()->toDateString(),
+        'gender' => 'L',
+        $field => $value,
+    ];
+    $updatePayload = [
+        'name' => $child->name,
+        'birth_date' => $child->birth_date->toDateString(),
+        'gender' => $child->gender->value,
+        $field => $value,
+    ];
+
+    $this->actingAs($parent)
+        ->post(route('ortu.children.store'), $storePayload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($parent)
+        ->put(route('ortu.children.update', $child), $updatePayload)
+        ->assertSessionHasErrors($field);
+})->with('invalid child birth measurements');

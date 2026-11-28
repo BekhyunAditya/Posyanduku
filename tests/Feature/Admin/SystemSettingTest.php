@@ -53,3 +53,53 @@ it('rejects unknown setting keys and blocks non-admin updates', function () {
         ])
         ->assertForbidden();
 });
+
+it('validates setting values according to their configured types and returns Indonesian errors', function () {
+    $this->seed(SystemSettingSeeder::class);
+    $admin = User::factory()->admin()->create();
+    $integerSetting = SystemSetting::query()->create([
+        'key' => 'max_items',
+        'value' => '10',
+        'type' => 'integer',
+        'group' => 'general',
+        'label' => 'Maksimum item',
+    ]);
+    $jsonSetting = SystemSetting::query()->create([
+        'key' => 'homepage_cards',
+        'value' => '[]',
+        'type' => 'json',
+        'group' => 'general',
+        'label' => 'Kartu halaman utama',
+    ]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.settings.update'), [
+            'settings' => [
+                ['key' => 'notifications_in_app_enabled', 'value' => 'bukan boolean'],
+                ['key' => $integerSetting->key, 'value' => 'sepuluh'],
+                ['key' => $jsonSetting->key, 'value' => '{tidak valid'],
+            ],
+        ])
+        ->assertSessionHasErrors([
+            'settings.0.value',
+            'settings.1.value',
+            'settings.2.value',
+        ]);
+
+    $error = session('errors')->getBag('default')->get('settings.0.value')[0];
+    expect($error)->toContain('Nilai pengaturan harus berupa ya atau tidak.')
+        ->and($integerSetting->fresh()->value)->toBe('10')
+        ->and($jsonSetting->fresh()->value)->toBe('[]');
+});
+
+it('requires a non-empty settings array when updating system settings', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.settings.update'), [])
+        ->assertSessionHasErrors('settings');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.settings.update'), ['settings' => []])
+        ->assertSessionHasErrors('settings');
+});

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\UserRole;
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rules\Password;
 
 class UpdateUserRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         return (bool) ($this->user()?->is_active && $this->user()->isAdmin());
@@ -22,6 +25,14 @@ class UpdateUserRequest extends FormRequest
     {
         /** @var User $targetUser */
         $targetUser = $this->route('user');
+        $posyanduExists = Rule::exists('posyandus', 'id')
+            ->where(function ($query) use ($targetUser): void {
+                $query->where('is_active', true);
+
+                if ($targetUser->posyandu_id !== null) {
+                    $query->orWhere('id', $targetUser->posyandu_id);
+                }
+            });
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -32,8 +43,8 @@ class UpdateUserRequest extends FormRequest
             'posyandu_id' => [
                 Rule::when(
                     $this->input('role') === UserRole::Kader->value,
-                    ['required', 'integer', 'exists:posyandus,id'],
-                    ['nullable', 'integer', 'exists:posyandus,id'],
+                    ['required', 'integer', $posyanduExists],
+                    ['nullable', 'integer', $posyanduExists],
                 ),
             ],
             'is_active' => ['sometimes', 'boolean'],

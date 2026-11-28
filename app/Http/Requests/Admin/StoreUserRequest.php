@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\UserRole;
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         return (bool) ($this->user()?->is_active && $this->user()->isAdmin());
@@ -29,8 +32,8 @@ class StoreUserRequest extends FormRequest
             'posyandu_id' => [
                 Rule::when(
                     $this->input('role') === UserRole::Kader->value,
-                    ['required', 'integer', 'exists:posyandus,id'],
-                    ['nullable', 'integer', 'exists:posyandus,id'],
+                    ['required', 'integer', Rule::exists('posyandus', 'id')->where('is_active', true)],
+                    ['nullable', 'integer', Rule::exists('posyandus', 'id')->where('is_active', true)],
                 ),
             ],
             'is_active' => ['sometimes', 'boolean'],

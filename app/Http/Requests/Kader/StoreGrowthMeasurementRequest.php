@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Kader;
 
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\Child;
 use App\Models\GrowthMeasurement;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreGrowthMeasurementRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         /** @var Child|null $child */

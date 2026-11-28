@@ -7,6 +7,16 @@ use App\Models\PosyanduVisit;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+dataset('required visit fields', [
+    'visit date' => ['visited_at'],
+    'attendance status' => ['attendance_status'],
+]);
+
+dataset('invalid visit data', [
+    'future visit date' => ['visited_at', '2999-01-01'],
+    'invalid attendance status' => ['attendance_status', 'unknown'],
+]);
+
 it('allows verified kader to record visits, services, and follow-ups, then resolve and delete them', function () {
     $posyandu = Posyandu::factory()->create();
     $kader = User::factory()->kader($posyandu)->create();
@@ -106,3 +116,75 @@ it('requires follow_up_notes when needs_follow_up is true and forbids cross-posy
         ->delete(route('kader.visits.destroy', [$otherChildA, $visitA]))
         ->assertNotFound();
 });
+
+it('requires date and attendance when storing a visit', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $payload = [
+        'visited_at' => today()->toDateString(),
+        'attendance_status' => 'hadir',
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->post(route('kader.visits.store', $child), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required visit fields');
+
+it('requires date and attendance when updating a visit', function (string $field) {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $visit = PosyanduVisit::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+    ]);
+    $payload = [
+        'visited_at' => today()->toDateString(),
+        'attendance_status' => 'hadir',
+    ];
+    unset($payload[$field]);
+
+    $this->actingAs($kader)
+        ->put(route('kader.visits.update', [$child, $visit]), $payload)
+        ->assertSessionHasErrors($field);
+})->with('required visit fields');
+
+it('rejects invalid visit data and schedules from another posyandu on store and update', function (string $field, string $value) {
+    $posyanduA = Posyandu::factory()->create();
+    $posyanduB = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyanduA)->create();
+    $child = Child::factory()->create([
+        'posyandu_id' => $posyanduA->id,
+        'birth_date' => today()->subYear()->toDateString(),
+    ]);
+    $visit = PosyanduVisit::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+    ]);
+    $otherSchedule = PosyanduSchedule::factory()->create(['posyandu_id' => $posyanduB->id]);
+    $payload = [
+        'visited_at' => today()->toDateString(),
+        'attendance_status' => 'hadir',
+        $field => $value === 'foreign_schedule' ? $otherSchedule->id : $value,
+    ];
+
+    $this->actingAs($kader)
+        ->post(route('kader.visits.store', $child), $payload)
+        ->assertSessionHasErrors($field);
+
+    $this->actingAs($kader)
+        ->put(route('kader.visits.update', [$child, $visit]), $payload)
+        ->assertSessionHasErrors($field);
+})->with([
+    'future date' => ['visited_at', '2999-01-01'],
+    'unknown attendance' => ['attendance_status', 'not_present'],
+    'schedule from another posyandu' => ['posyandu_schedule_id', 'foreign_schedule'],
+]);

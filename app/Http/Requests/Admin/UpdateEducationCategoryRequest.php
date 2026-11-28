@@ -2,12 +2,16 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\HasIndonesianValidationMessages;
 use App\Models\EducationCategory;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UpdateEducationCategoryRequest extends FormRequest
 {
+    use HasIndonesianValidationMessages;
+
     public function authorize(): bool
     {
         return (bool) ($this->user()?->is_active && $this->user()->isAdmin());
@@ -28,5 +32,14 @@ class UpdateEducationCategoryRequest extends FormRequest
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:999'],
             'is_active' => ['sometimes', 'boolean'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $slug = $this->input('slug');
+
+        if (is_string($slug) && trim($slug) !== '') {
+            $this->merge(['slug' => Str::slug($slug)]);
+        }
     }
 }
