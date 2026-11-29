@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'LandingPage')->name('home');
 Route::get('/edukasi', [EducationController::class, 'index'])->name('edukasi.index');
 Route::get('/edukasi/{slug}', [EducationController::class, 'show'])->name('edukasi.show');
+Route::inertia('/cara-kerja', 'Public/CaraKerja');
+Route::inertia('/tentang-kami', 'Public/TentangKami');
 
 // Pengalihan dashboard sesuai peran pengguna
 Route::get('/dashboard', function (Request $request): RedirectResponse {
