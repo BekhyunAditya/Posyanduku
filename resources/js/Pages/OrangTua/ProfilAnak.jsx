@@ -1,230 +1,61 @@
-import { useState } from "react";
-import { Link, router } from "@inertiajs/react";
-import NavbarOrtu from "@/Components/layout/NavbarOrtu";
-import ibuAnakImg from "@/Assets/images/ibu-anak-login.png";
+import { router } from '@inertiajs/react';
+import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
-// Data awal profil anak (sementara sebelum terhubung ke API Laravel GET /api/ortu/balita/:id)
-const INITIAL_CHILD_DATA = {
-    namaLengkap: "Aruna Putri",
-    namaPanggilan: "Aruna",
-    tanggalLahir: "15 Mei 2025",
-    jenisKelamin: "Perempuan",
-    orangTuaWali: "Nadia Putri",
-    kodePosyandu: "PSYND102",
-    namaPosyandu: "Posyandu Melati 01",
-    usiaTeks: "18 bulan",
-};
+function formatDate(value) {
+  if (!value) return '—';
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  if (!year || !month || !day) return '—';
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(year, month - 1, day));
+}
 
-export default function ProfilAnak() {
-    const [formData, setFormData] = useState(INITIAL_CHILD_DATA);
-    const [errorMessage, setErrorMessage] = useState("");
+function Detail({ label, value }) {
+  return <div className="rounded-xl bg-[#F7F5F0] p-4"><p className="text-xs text-slate-600">{label}</p><p className="mt-1 text-sm font-semibold text-[#1D3B58]">{value || 'Belum diisi'}</p></div>;
+}
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-        if (errorMessage) setErrorMessage("");
-    };
+export default function ProfilAnak({ children = [], selectedChild = null }) {
+  const chooseChild = (event) => router.get(route('ortu.children.index'), { child_id: event.target.value }, { preserveScroll: true });
+  const measurement = selectedChild?.latest_measurement;
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+  return (
+    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+      <NavbarOrtu />
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        <section className="bg-white rounded-[28px] p-7 sm:p-10 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-semibold text-[#F3831E]">Profil keluarga</p><h1 className="mt-1 text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">Profil Anak</h1></div>
+            <a href={route('ortu.children.create')} className="text-xs font-semibold text-white bg-[#2E5780] hover:bg-[#234466] px-5 py-2.5 rounded-full">+ Tambah Profil Anak</a>
+          </div>
 
-        if (!formData.namaLengkap.trim() || !formData.kodePosyandu.trim()) {
-            setErrorMessage("Nama lengkap anak dan kode posyandu wajib diisi.");
-            return;
-        }
+          {!selectedChild ? (
+            <p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Belum ada profil anak. Tambahkan profil untuk mulai menggunakan layanan.</p>
+          ) : (
+            <>
+              {children.length > 1 && <div className="mt-5 max-w-md"><label htmlFor="child-profile" className="mb-1.5 block text-xs font-bold text-[#1E293B]">Pilih profil anak</label><select id="child-profile" value={selectedChild.id} onChange={chooseChild} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#1D3B58]">{children.map((child) => <option key={child.id} value={child.id}>{child.nickname || child.name}</option>)}</select></div>}
 
-        // Sementara sebelum terhubung ke API Laravel (PUT /api/ortu/balita/:id)
-        console.log("Profil anak diperbarui:", formData);
-        router.post("/ortu/profil-anak/konfirmasi", {
-            namaLengkap: formData.namaLengkap,
-            namaPanggilan:
-                formData.namaPanggilan || formData.namaLengkap.split(" ")[0],
-            usiaTeks: formData.usiaTeks || "18 bulan",
-            namaPosyandu: formData.namaPosyandu || "Posyandu Melati 01",
-        });
-    };
+              <div className="mt-6 rounded-[24px] bg-[#2E5780] p-6 sm:p-8 text-white">
+                <p className="text-xs font-medium text-white/80">{selectedChild.posyandu?.name || 'Posyandu belum ditentukan'}</p>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-bold">{selectedChild.name}</h2>
+                <p className="mt-1 text-sm text-white/90">Nama panggilan: {selectedChild.nickname || 'Belum diisi'} · {selectedChild.age_label}</p>
+              </div>
 
-    return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
-            {/* Floating Navbar Orang Tua */}
-            <NavbarOrtu />
+              <h2 className="mt-7 text-lg font-bold text-[#2E5780]">Data anak</h2>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <Detail label="Tanggal lahir" value={formatDate(selectedChild.birth_date)} />
+                <Detail label="Jenis kelamin" value={selectedChild.gender_label} />
+                <Detail label="Posyandu" value={selectedChild.posyandu?.name} />
+                <Detail label="Berat lahir" value={selectedChild.birth_weight_kg ? `${selectedChild.birth_weight_kg} kg` : null} />
+                <Detail label="Panjang lahir" value={selectedChild.birth_height_cm ? `${selectedChild.birth_height_cm} cm` : null} />
+                <Detail label="Golongan darah" value={selectedChild.blood_type} />
+              </div>
+              {selectedChild.notes && <div className="mt-4 rounded-xl border border-slate-100 p-4"><p className="text-xs text-slate-600">Catatan keluarga</p><p className="mt-1 text-sm text-[#1D3B58]">{selectedChild.notes}</p></div>}
 
-            {/* Konten Utama */}
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-                <section className="bg-white rounded-[28px] p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
-                    {/* Header Kartu */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
-                            Profil Anak
-                        </h1>
-
-                        <Link
-                            href="/ortu/tambah-anak"
-                            className="text-xs font-semibold text-[#2E5780] border border-[#2E5780]/40 hover:bg-[#F7F5F0] px-4 py-2 rounded-full transition-colors"
-                        >
-                            + Tambah Profil Anak
-                        </Link>
-                    </div>
-
-                    {errorMessage && (
-                        <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-                            {errorMessage}
-                        </div>
-                    )}
-
-                    {/* Grid 2 Kolom: Foto Kiri & Form Data Anak Kanan */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 mt-6 items-center">
-                        {/* Kolom Kiri: Kartu Foto Ibu & Anak */}
-                        <div className="lg:col-span-4 flex justify-center">
-                            <div className="w-full max-w-[260px] aspect-[3/4] rounded-[22px] bg-gradient-to-b from-[#E5F0FA] via-[#CBE0F5] to-[#A4C6E8] overflow-hidden flex items-end justify-center shadow-[0_4px_16px_rgba(46,87,128,0.08)]">
-                                <img
-                                    src={ibuAnakImg}
-                                    alt="Profil Ibu dan Anak"
-                                    className="w-full h-full object-cover object-top select-none"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Kolom Kanan: Formulir Data Anak */}
-                        <form onSubmit={handleSubmit} className="lg:col-span-8">
-                            <h2 className="text-lg sm:text-[21px] font-bold text-[#F3831E] tracking-tight">
-                                Data anak
-                            </h2>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4 mt-4">
-                                {/* Nama Lengkap */}
-                                <div>
-                                    <label
-                                        htmlFor="namaLengkap"
-                                        className="block text-xs font-bold text-[#1E293B] mb-1.5"
-                                    >
-                                        Nama lengkap
-                                    </label>
-                                    <input
-                                        id="namaLengkap"
-                                        name="namaLengkap"
-                                        type="text"
-                                        required
-                                        value={formData.namaLengkap}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
-                                    />
-                                </div>
-
-                                {/* Nama Panggilan */}
-                                <div>
-                                    <label
-                                        htmlFor="namaPanggilan"
-                                        className="block text-xs font-bold text-[#1E293B] mb-1.5"
-                                    >
-                                        Nama Panggilan
-                                    </label>
-                                    <input
-                                        id="namaPanggilan"
-                                        name="namaPanggilan"
-                                        type="text"
-                                        required
-                                        value={formData.namaPanggilan}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
-                                    />
-                                </div>
-
-                                {/* Tanggal Lahir */}
-                                <div>
-                                    <label
-                                        htmlFor="tanggalLahir"
-                                        className="block text-xs font-bold text-[#1E293B] mb-1.5"
-                                    >
-                                        Tanggal lahir
-                                    </label>
-                                    <input
-                                        id="tanggalLahir"
-                                        name="tanggalLahir"
-                                        type="text"
-                                        required
-                                        value={formData.tanggalLahir}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
-                                    />
-                                </div>
-
-                                {/* Jenis Kelamin */}
-                                <div>
-                                    <label
-                                        htmlFor="jenisKelamin"
-                                        className="block text-xs font-bold text-[#1E293B] mb-1.5"
-                                    >
-                                        Jenis Kelamin
-                                    </label>
-                                    <select
-                                        id="jenisKelamin"
-                                        name="jenisKelamin"
-                                        value={formData.jenisKelamin}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
-                                    >
-                                        <option value="Perempuan">
-                                            Perempuan
-                                        </option>
-                                        <option value="Laki-laki">
-                                            Laki-laki
-                                        </option>
-                                    </select>
-                                </div>
-
-                                {/* Orang tua / wali (Full Width) */}
-                                <div className="sm:col-span-2">
-                                    <label
-                                        htmlFor="orangTuaWali"
-                                        className="block text-xs font-bold text-[#1E293B] mb-1.5"
-                                    >
-                                        Orang tua / wali
-                                    </label>
-                                    <input
-                                        id="orangTuaWali"
-                                        name="orangTuaWali"
-                                        type="text"
-                                        required
-                                        value={formData.orangTuaWali}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
-                                    />
-                                </div>
-
-                                {/* Kode Posyandu (Full Width) */}
-                                <div className="sm:col-span-2">
-                                    <label
-                                        htmlFor="kodePosyandu"
-                                        className="block text-xs font-bold text-[#1E293B] mb-1.5"
-                                    >
-                                        Kode Posyandu
-                                    </label>
-                                    <input
-                                        id="kodePosyandu"
-                                        name="kodePosyandu"
-                                        type="text"
-                                        required
-                                        value={formData.kodePosyandu}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Tombol Simpan Profil */}
-                            <div className="mt-6">
-                                <button
-                                    type="submit"
-                                    className="bg-[#2E5780] hover:bg-[#234466] text-white text-xs sm:text-[13px] font-semibold px-9 py-2.5 rounded-full transition-colors cursor-pointer"
-                                >
-                                    Simpan Profil
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </section>
-            </main>
-        </div>
-    );
+              <h2 className="mt-7 text-lg font-bold text-[#2E5780]">Pengukuran terakhir</h2>
+              {measurement ? <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3"><Detail label="Tanggal ukur" value={formatDate(measurement.measured_at)} /><Detail label="Berat badan" value={`${measurement.weight_kg} kg`} /><Detail label="Panjang/tinggi" value={`${measurement.height_cm} cm`} /></div> : <p className="mt-3 text-sm text-slate-600">Belum ada data pengukuran untuk anak ini.</p>}
+              <div className="mt-7 flex flex-wrap gap-3"><a href={route('ortu.growth.index', { child_id: selectedChild.id })} className="rounded-full bg-[#2E5780] px-6 py-2.5 text-xs font-semibold text-white">Pantau pertumbuhan</a><a href={route('ortu.dashboard', { child_id: selectedChild.id })} className="rounded-full border border-[#2E5780] px-6 py-2.5 text-xs font-semibold text-[#2E5780]">Kembali ke dashboard</a></div>
+            </>
+          )}
+        </section>
+      </main>
+    </div>
+  );
 }
