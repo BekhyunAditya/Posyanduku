@@ -41,6 +41,7 @@ class Child extends Model
         return [
             'birth_date' => 'date',
             'gender' => Gender::class,
+            'nik' => 'encrypted',
             'birth_weight_kg' => 'decimal:2',
             'birth_height_cm' => 'decimal:2',
             'is_active' => 'boolean',

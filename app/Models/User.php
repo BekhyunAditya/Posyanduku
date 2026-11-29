@@ -22,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
     'phone',
     'posyandu_id',
     'kader_verified_at',
+    'privacy_accepted_at',
     'is_active',
 ])]
 #[Hidden(['password', 'remember_token'])]
@@ -52,6 +53,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'kader_verified_at' => 'datetime',
+            'privacy_accepted_at' => 'datetime',
             'is_active' => 'boolean',
         ];
     }

@@ -1,9 +1,16 @@
 <?php
 
 use App\Enums\Gender;
+use App\Models\ChildChecklistProgress;
+use App\Models\ChildImmunization;
 use App\Models\Child;
+use App\Models\ConsultationNote;
+use App\Models\GrowthMeasurement;
 use App\Models\Posyandu;
+use App\Models\PosyanduVisit;
 use App\Models\User;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 dataset('required child profile fields', [
@@ -39,6 +46,7 @@ it('allows parent to create, view, update, and delete their own child profile', 
             'birth_date' => now()->subMonths(18)->toDateString(),
             'gender' => 'Perempuan',
             'posyandu_code' => 'pos-mlt-01',
+            'nik' => '3201012345678901',
             'birth_weight_kg' => 3.20,
             'birth_height_cm' => 49.5,
             'blood_type' => 'O',
@@ -49,8 +57,14 @@ it('allows parent to create, view, update, and delete their own child profile', 
 
     expect($child->parent_id)->toBe($parent->id)
         ->and($child->posyandu_id)->toBe($posyandu->id)
+        ->and($child->nik)->toBe('3201012345678901')
         ->and($child->gender)->toBe(Gender::Female)
         ->and($parent->fresh()->posyandu_id)->toBe($posyandu->id);
+
+    $encryptedNik = DB::table('children')->where('id', $child->id)->value('nik');
+    expect($encryptedNik)
+        ->not->toBe('3201012345678901')
+        ->and(Crypt::decryptString($encryptedNik))->toBe('3201012345678901');
 
     // Confirm page displays savedChild
     $this->actingAs($parent)
@@ -88,11 +102,25 @@ it('allows parent to create, view, update, and delete their own child profile', 
         ->and($child->fresh()->notes)->toBe('Alergi kacang ringan');
 
     // Delete child
+    $measurement = GrowthMeasurement::factory()->create(['child_id' => $child->id]);
+    $immunization = ChildImmunization::factory()->create(['child_id' => $child->id]);
+    $visit = PosyanduVisit::factory()->create(['child_id' => $child->id]);
+    $checklistProgress = ChildChecklistProgress::factory()->create(['child_id' => $child->id]);
+    $consultationNote = ConsultationNote::factory()->create([
+        'child_id' => $child->id,
+        'user_id' => $parent->id,
+    ]);
+
     $this->actingAs($parent)
         ->delete(route('ortu.children.destroy', $child))
         ->assertRedirect(route('ortu.children.index'));
 
     $this->assertDatabaseMissing('children', ['id' => $child->id]);
+    $this->assertDatabaseMissing('growth_measurements', ['id' => $measurement->id]);
+    $this->assertDatabaseMissing('child_immunizations', ['id' => $immunization->id]);
+    $this->assertDatabaseMissing('posyandu_visits', ['id' => $visit->id]);
+    $this->assertDatabaseMissing('child_checklist_progress', ['id' => $checklistProgress->id]);
+    $this->assertDatabaseMissing('consultation_notes', ['id' => $consultationNote->id]);
 });
 
 it('prevents a parent from updating or deleting another parents child profile', function () {
