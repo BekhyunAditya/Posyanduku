@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Ortu\ChildController;
+use App\Http\Controllers\Ortu\BukuKiaController;
 use App\Http\Controllers\Ortu\ConsultationNoteController;
 use App\Http\Controllers\Ortu\DashboardController;
 use App\Http\Controllers\Ortu\GrowthController;
@@ -30,7 +31,7 @@ Route::middleware(['auth', 'role:orang_tua'])
         // Pantau Pertumbuhan & Grafik WHO (#16, #17)
         Route::get('/pertumbuhan', [GrowthController::class, 'index'])->name('growth.index');
 
-        Route::inertia('/buku-kia', 'OrangTua/BukuKiaDigital')->name('buku-kia.show');
+        Route::get('/buku-kia', [BukuKiaController::class, 'index'])->name('buku-kia.show');
 
         // Panduan Kunjungan & Checklist Kesiapan Posyandu (#25, #38)
         Route::get('/panduan-kunjungan', [VisitGuideController::class, 'index'])->name('visit-guide.index');
