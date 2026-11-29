@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Gender;
+use App\Models\AuditLog;
 use App\Models\ChecklistTemplate;
 use App\Models\Child;
 use App\Models\ChildChecklistProgress;
@@ -151,9 +152,44 @@ it('renders admin dashboard with operational aggregates and pending kader queue'
     $posyandu = Posyandu::factory()->create(['is_active' => true]);
     $admin = User::factory()->admin()->create();
     User::factory()->orangTua()->create(['posyandu_id' => $posyandu->id]);
-    User::factory()->kader($posyandu)->create();
+    $kader = User::factory()->kader($posyandu)->create();
     $pendingKader = User::factory()->unverifiedKader($posyandu)->create();
-    Child::factory()->create(['posyandu_id' => $posyandu->id]);
+    $child = Child::factory()->create(['posyandu_id' => $posyandu->id]);
+    $measurements = GrowthMeasurement::factory()->count(2)->create([
+        'child_id' => $child->id,
+        'kader_id' => null,
+    ]);
+    PosyanduVisit::factory()->count(3)->create([
+        'child_id' => $child->id,
+        'posyandu_schedule_id' => null,
+        'kader_id' => null,
+    ]);
+    AuditLog::query()->create([
+        'actor_user_id' => $kader->id,
+        'actor_role' => 'kader',
+        'event' => 'accessed',
+        'subject_type' => Child::class,
+        'subject_id' => $child->id,
+        'child_id' => $child->id,
+        'context' => 'kader.children.show',
+        'changed_fields' => [],
+        'old_values' => [],
+        'new_values' => [],
+        'created_at' => now(),
+    ]);
+    AuditLog::query()->create([
+        'actor_user_id' => $kader->id,
+        'actor_role' => 'kader',
+        'event' => 'updated',
+        'subject_type' => GrowthMeasurement::class,
+        'subject_id' => $measurements->first()->id,
+        'child_id' => $child->id,
+        'context' => 'model',
+        'changed_fields' => ['weight_kg'],
+        'old_values' => [],
+        'new_values' => [],
+        'created_at' => now(),
+    ]);
     EducationArticle::factory()->create(['is_published' => true]);
     EducationArticle::factory()->create(['is_published' => false]);
 
@@ -169,6 +205,9 @@ it('renders admin dashboard with operational aggregates and pending kader queue'
             ->where('summary.total_articles', 2)
             ->where('summary.published_articles', 1)
             ->where('summary.total_children_registered', 1)
+            ->where('summary.total_measurements', 2)
+            ->where('summary.total_visits', 3)
+            ->where('summary.total_audit_events', 2)
             ->has('pendingKaders', 1)
             ->where('pendingKaders.0.id', $pendingKader->id)
         );

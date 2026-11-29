@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Child;
 use App\Models\EducationArticle;
 use App\Models\EducationCategory;
+use App\Models\GrowthMeasurement;
 use App\Models\Posyandu;
 use App\Models\PosyanduSchedule;
+use App\Models\PosyanduVisit;
 use App\Models\User;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,6 +36,9 @@ class DashboardController extends Controller
             'published_articles' => EducationArticle::query()->published()->count(),
             'total_categories' => EducationCategory::query()->count(),
             'total_children_registered' => Child::query()->active()->count(),
+            'total_measurements' => GrowthMeasurement::query()->count(),
+            'total_visits' => PosyanduVisit::query()->count(),
+            'total_audit_events' => AuditLog::query()->count(),
         ];
 
         $pendingKaders = (clone $pendingKadersQuery)
