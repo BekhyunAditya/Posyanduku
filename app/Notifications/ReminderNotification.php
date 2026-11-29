@@ -11,6 +11,7 @@ class ReminderNotification extends Notification
         public readonly string $message,
         public readonly ?string $url = null,
         public readonly string $category = 'general',
+        public readonly ?string $reminderKey = null,
     ) {}
 
     /**
@@ -22,15 +23,21 @@ class ReminderNotification extends Notification
     }
 
     /**
-     * @return array{title: string, message: string, url: ?string, category: string}
+     * @return array{title: string, message: string, url: ?string, category: string, reminder_key?: string}
      */
     public function toDatabase(object $notifiable): array
     {
-        return [
+        $data = [
             'title' => $this->title,
             'message' => $this->message,
             'url' => $this->url,
             'category' => $this->category,
         ];
+
+        if ($this->reminderKey !== null) {
+            $data['reminder_key'] = $this->reminderKey;
+        }
+
+        return $data;
     }
 }
