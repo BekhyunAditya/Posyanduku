@@ -8,6 +8,7 @@ use App\Http\Requests\Kader\UpdateGrowthMeasurementRequest;
 use App\Models\Child;
 use App\Models\GrowthMeasurement;
 use App\Services\GrowthChartService;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -21,7 +22,7 @@ class MeasurementController extends Controller
         private readonly GrowthChartService $growthChartService,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, AuditLogger $auditLogger): Response
     {
         Gate::authorize('viewAny', GrowthMeasurement::class);
 
@@ -36,6 +37,11 @@ class MeasurementController extends Controller
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
+
+        $measurements->getCollection()
+            ->pluck('child_id')
+            ->unique()
+            ->each(fn (int $childId) => $auditLogger->recordChildAccess($kader, $childId, 'kader.measurements.index'));
 
         $children = Child::query()
             ->active()

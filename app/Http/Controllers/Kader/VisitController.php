@@ -8,6 +8,7 @@ use App\Http\Requests\Kader\UpdatePosyanduVisitRequest;
 use App\Models\Child;
 use App\Models\PosyanduSchedule;
 use App\Models\PosyanduVisit;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 class VisitController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AuditLogger $auditLogger): Response
     {
         Gate::authorize('viewAny', PosyanduVisit::class);
 
@@ -38,6 +39,11 @@ class VisitController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $visits->getCollection()
+            ->pluck('child_id')
+            ->unique()
+            ->each(fn (int $childId) => $auditLogger->recordChildAccess($kader, $childId, 'kader.visits.index'));
+
         $schedules = PosyanduSchedule::query()
             ->where('posyandu_id', $kader->posyandu_id)
             ->orderByDesc('scheduled_date')
@@ -54,7 +60,7 @@ class VisitController extends Controller
         ]);
     }
 
-    public function followUps(Request $request): Response
+    public function followUps(Request $request, AuditLogger $auditLogger): Response
     {
         Gate::authorize('viewAny', PosyanduVisit::class);
 
@@ -77,6 +83,11 @@ class VisitController extends Controller
             ->orderByDesc('visited_at')
             ->paginate(15)
             ->withQueryString();
+
+        $followUps->getCollection()
+            ->pluck('child_id')
+            ->unique()
+            ->each(fn (int $childId) => $auditLogger->recordChildAccess($kader, $childId, 'kader.follow-ups.index'));
 
         return Inertia::render('Kader/DataBalita', [
             'followUps' => $followUps,

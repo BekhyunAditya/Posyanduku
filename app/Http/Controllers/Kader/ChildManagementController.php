@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kader;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Models\Child;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class ChildManagementController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AuditLogger $auditLogger): Response
     {
         Gate::authorize('viewAny', Child::class);
 
@@ -82,6 +83,10 @@ class ChildManagementController extends Controller
                 'latest_measurement' => $child->latestMeasurement,
             ]);
 
+        foreach ($children->getCollection() as $childData) {
+            $auditLogger->recordChildAccess($kader, (int) $childData['id'], 'kader.children.index');
+        }
+
         return Inertia::render('Kader/DataBalita', [
             'children' => $children,
             'stats' => $stats,
@@ -93,9 +98,10 @@ class ChildManagementController extends Controller
         ]);
     }
 
-    public function show(Child $child): Response
+    public function show(Child $child, AuditLogger $auditLogger): Response
     {
         Gate::authorize('view', $child);
+        $auditLogger->recordChildAccess(request()->user(), (int) $child->id, 'kader.children.show');
 
         $child->load([
             'parent:id,name,email,phone',

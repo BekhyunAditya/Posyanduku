@@ -7,13 +7,14 @@ use App\Models\Child;
 use App\Models\GrowthMeasurement;
 use App\Models\PosyanduSchedule;
 use App\Models\PosyanduVisit;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, AuditLogger $auditLogger): Response
     {
         $kader = $request->user()->load('posyandu:id,name,code,address,routine_schedule');
         $posyanduId = $kader->posyandu_id;
@@ -80,6 +81,12 @@ class DashboardController extends Controller
                 'latest_measurement' => $child->latestMeasurement,
             ])
             ->all();
+
+        collect($openFollowUps->pluck('child_id'))
+            ->merge($recentVisits->pluck('child_id'))
+            ->merge(collect($recentChildren)->pluck('id'))
+            ->unique()
+            ->each(fn (int $childId) => $auditLogger->recordChildAccess($kader, $childId, 'kader.dashboard'));
 
         return Inertia::render('Kader/DashboardKader', [
             'posyandu' => $kader->posyandu?->only(['id', 'name', 'code', 'address', 'routine_schedule']),
