@@ -71,8 +71,41 @@ it('allows admin to access admin routes and forbids non-admin routes', function 
     $this->actingAs($admin)->get('/kader/dashboard')->assertForbidden();
 });
 
-it('forbids inactive users from accessing role routes', function () {
-    $inactiveParent = User::factory()->orangTua()->inactive()->create();
+it('forbids each role from the other roles main data routes', function () {
+    $posyandu = \App\Models\Posyandu::factory()->create();
+    $users = [
+        'ortu' => User::factory()->orangTua()->create(),
+        'kader' => User::factory()->kader($posyandu)->create(),
+        'admin' => User::factory()->admin()->create(),
+    ];
+    $routes = [
+        'ortu' => ['/ortu/profil-anak', '/ortu/pertumbuhan', '/ortu/imunisasi', '/ortu/jadwal-posyandu'],
+        'kader' => ['/kader/data-balita', '/kader/pengukuran', '/kader/pelayanan', '/kader/jadwal-kegiatan'],
+        'admin' => ['/admin/pengguna', '/admin/posyandu', '/admin/edukasi', '/admin/pengaturan'],
+    ];
 
-    $this->actingAs($inactiveParent)->get('/ortu/dashboard')->assertForbidden();
+    foreach ($users as $role => $user) {
+        foreach ($routes as $routeRole => $roleRoutes) {
+            if ($role === $routeRole) {
+                continue;
+            }
+
+            foreach ($roleRoutes as $uri) {
+                $this->actingAs($user)->get($uri)->assertForbidden();
+            }
+        }
+    }
+});
+
+it('forbids inactive users of every role from their dashboards', function () {
+    $posyandu = \App\Models\Posyandu::factory()->create();
+    $inactiveUsers = [
+        [User::factory()->orangTua()->inactive()->create(), '/ortu/dashboard'],
+        [User::factory()->kader($posyandu)->inactive()->create(), '/kader/dashboard'],
+        [User::factory()->admin()->inactive()->create(), '/admin/dashboard'],
+    ];
+
+    foreach ($inactiveUsers as [$user, $uri]) {
+        $this->actingAs($user)->get($uri)->assertForbidden();
+    }
 });
