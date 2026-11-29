@@ -1,10 +1,7 @@
 import '../css/app.css';
-import '../css/page-experience.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
-import PageExperience from './Components/common/PageExperience';
-import PageSkeleton from './Components/common/PageSkeleton';
 import RequireAuth from './Components/common/RequireAuth';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -31,8 +28,6 @@ function PageLoadFallback() {
 }
 
 const root = createRoot(document.getElementById('app'));
-// Tampilkan skeleton hanya jika unduhan komponen halaman terasa lambat.
-const initialLoading = window.setTimeout(() => root.render(<PageSkeleton />), 160);
 
 const resolvePage = async (name) => {
     try {
@@ -58,25 +53,14 @@ const resolvePage = async (name) => {
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    defaults: {
-        visitOptions: (_href, options) => ({
-            viewTransition: (
-                (!options.method || options.method === 'get') &&
-                !options.async && !options.only?.length && !options.except?.length &&
-                !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ),
-        }),
-    },
     resolve: resolvePage,
     setup({ App, props }) {
-        window.clearTimeout(initialLoading);
-        root.render(<><App {...props} /><PageExperience /></>);
+        root.render(<App {...props} />);
     },
     progress: {
         color: '#4B5563',
     },
 }).catch((error) => {
-    window.clearTimeout(initialLoading);
     console.error('Gagal memulai aplikasi Inertia.', error);
     root.render(<PageLoadFallback />);
 });

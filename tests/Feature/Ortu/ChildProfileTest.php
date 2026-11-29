@@ -99,7 +99,11 @@ it('allows parent to create, view, update, and delete their own child profile', 
         ->assertRedirect(route('ortu.children.confirm'));
 
     expect($child->fresh()->name)->toBe('Aruna Putri Wijaya')
-        ->and($child->fresh()->notes)->toBe('Alergi kacang ringan');
+        ->and($child->fresh()->notes)->toBe('Alergi kacang ringan')
+        ->and($child->fresh()->nik)->toBe('3201012345678901')
+        ->and((float) $child->fresh()->birth_weight_kg)->toBe(3.2)
+        ->and((float) $child->fresh()->birth_height_cm)->toBe(49.5)
+        ->and($child->fresh()->blood_type)->toBe('O');
 
     // Delete child
     $measurement = GrowthMeasurement::factory()->create(['child_id' => $child->id]);

@@ -8,36 +8,3 @@
     color: #1D3B58;
   }
 }
-
-/* Keep tables and charts inside their cards on tablet-sized viewports. */
-@media (max-width: 1279px) {
-  main,
-  main :where(.grid > *, .flex-1) {
-    min-width: 0;
-  }
-
-  main .overflow-x-auto {
-    max-width: 100%;
-    overscroll-behavior-x: contain;
-  }
-}
-
-/* Retain the existing desktop spacing while giving phone content more room. */
-@media (max-width: 639px) {
-  main :where(.p-7, .p-8, .p-9, .p-10, .p-11) {
-    padding: 1.25rem;
-  }
-
-  main :where(h1, h2, h3, p, label) {
-    overflow-wrap: anywhere;
-  }
-
-  main :where(input, select, textarea) {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  main nav[aria-label="Breadcrumb"] {
-    flex-wrap: wrap;
-  }
-}

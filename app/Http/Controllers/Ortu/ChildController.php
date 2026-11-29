@@ -100,18 +100,21 @@ class ChildController extends Controller
         $validated = $request->validated();
         $posyanduId = $this->resolvePosyanduId($validated, $child->posyandu_id);
 
-        $child->update([
+        $childData = [
             'posyandu_id' => $posyanduId,
             'name' => $validated['name'],
             'nickname' => $validated['nickname'] ?: explode(' ', trim($validated['name']))[0],
-            'nik' => $validated['nik'] ?? null,
             'birth_date' => $validated['birth_date'],
             'gender' => $validated['gender'],
-            'birth_weight_kg' => $validated['birth_weight_kg'] ?? null,
-            'birth_height_cm' => $validated['birth_height_cm'] ?? null,
-            'blood_type' => $validated['blood_type'] ?? null,
-            'notes' => $validated['notes'] ?? null,
-        ]);
+        ];
+
+        foreach (['nik', 'birth_weight_kg', 'birth_height_cm', 'blood_type', 'notes'] as $optionalField) {
+            if (array_key_exists($optionalField, $validated)) {
+                $childData[$optionalField] = $validated[$optionalField];
+            }
+        }
+
+        $child->update($childData);
 
         $child->load('posyandu:id,name,code');
 
