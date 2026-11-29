@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Menu, X, User, UserPlus, BookOpen, Bell, LogOut } from 'lucide-react';
 import logoImg from '@/Assets/images/Logo.png';
+import UnreadNotificationsModal from '@/Components/notifications/UnreadNotificationsModal';
 
 const NAV_ITEMS = [
   { label: 'Beranda', to: '/ortu/dashboard' },
@@ -37,6 +38,7 @@ export default function NavbarOrtu({ userName = 'Nadia' }) {
 
   return (
     <header className="w-full pt-6 px-4 sm:px-6 lg:px-8">
+      <UnreadNotificationsModal />
       <nav className="max-w-5xl mx-auto bg-white rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.04)] px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
         {/* Sisi Kiri: Logo & Nama Brand Posyanduku */}
         <Link href="/ortu/dashboard" className="flex items-center gap-2.5 shrink-0">

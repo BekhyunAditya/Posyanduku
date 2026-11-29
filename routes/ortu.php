@@ -5,9 +5,18 @@ use App\Http\Controllers\Ortu\ConsultationNoteController;
 use App\Http\Controllers\Ortu\DashboardController;
 use App\Http\Controllers\Ortu\GrowthController;
 use App\Http\Controllers\Ortu\ImmunizationController;
+use App\Http\Controllers\Ortu\NotificationController;
 use App\Http\Controllers\Ortu\ScheduleController;
 use App\Http\Controllers\Ortu\VisitGuideController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'role:orang_tua'])
+    ->name('notifications.')
+    ->group(function (): void {
+        Route::get('/notifikasi/belum-dibaca', [NotificationController::class, 'unread'])->name('unread');
+        Route::patch('/notifikasi/{id}/dibaca', [NotificationController::class, 'markAsRead'])->name('read');
+        Route::patch('/notifikasi/dibaca-semua', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    });
 
 // ========================================
 // HALAMAN ORANG TUA
