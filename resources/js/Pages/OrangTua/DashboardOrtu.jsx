@@ -36,6 +36,7 @@ export default function DashboardOrtu({
   selectedChild = null,
   latestMeasurement = null,
   growthSummary = null,
+  personalGuidance = null,
   nextSchedule = null,
   nextImmunization = null,
 }) {
@@ -72,7 +73,7 @@ export default function DashboardOrtu({
       values: recentPoints.map((point) => point.weight_kg),
     },
     perluDicermati: {
-      pesan: growthSummary?.comparison?.summary_message || 'Belum ada catatan pertumbuhan yang perlu dicermati.',
+      pesan: personalGuidance?.display_message || growthSummary?.comparison?.summary_message || 'Belum ada catatan pertumbuhan yang perlu dicermati.',
     },
     pengingat: nextImmunization
       ? `${nextImmunization.name} · ${formatDate(nextImmunization.estimated_due_date)}`

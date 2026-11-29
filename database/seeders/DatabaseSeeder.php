@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             EducationSeeder::class,
             ChecklistTemplateSeeder::class,
             SystemSettingSeeder::class,
+            AturanPanduanSeeder::class,
         ]);
     }
 }

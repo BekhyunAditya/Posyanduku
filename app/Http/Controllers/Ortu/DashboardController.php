@@ -11,6 +11,7 @@ use App\Models\PosyanduSchedule;
 use App\Models\PosyanduVisit;
 use App\Services\GrowthChartService;
 use App\Services\ImmunizationTrackerService;
+use App\Services\PersonalGuidanceService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +21,7 @@ class DashboardController extends Controller
     public function __construct(
         private readonly GrowthChartService $growthChartService,
         private readonly ImmunizationTrackerService $immunizationTrackerService,
+        private readonly PersonalGuidanceService $personalGuidanceService,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -155,6 +157,9 @@ class DashboardController extends Controller
                 'recent_points' => array_slice($growthPayload['points'], -6),
                 'disclaimer' => $growthPayload['disclaimer'],
             ] : null,
+            'personalGuidance' => $this->personalGuidanceService->forComparison(
+                $growthPayload['comparison'] ?? null
+            ),
             'nextImmunization' => $immunizationPayload['next_immunization'] ?? null,
             'immunizationSummary' => $immunizationPayload['summary'] ?? null,
             'nextSchedule' => $nextSchedule,
