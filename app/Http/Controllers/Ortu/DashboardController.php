@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ChecklistTemplate;
 use App\Models\Child;
 use App\Models\ChildChecklistProgress;
+use App\Models\EducationArticle;
 use App\Models\PosyanduSchedule;
 use App\Models\PosyanduVisit;
 use App\Services\GrowthChartService;
@@ -40,6 +41,29 @@ class DashboardController extends Controller
         if ($selectedChild === null && $children->isNotEmpty()) {
             $selectedChild = $children->first();
         }
+
+        $recommendedArticles = $selectedChild !== null
+            ? EducationArticle::query()
+                ->published()
+                ->forAgeMonths($selectedChild->ageInMonths())
+                ->with('category:id,name,slug')
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get([
+                    'id',
+                    'education_category_id',
+                    'title',
+                    'slug',
+                    'excerpt',
+                    'thumbnail_url',
+                    'min_age_months',
+                    'max_age_months',
+                    'reading_time_minutes',
+                    'is_featured',
+                    'published_at',
+                ])
+            : collect();
 
         $posyanduId = $selectedChild?->posyandu_id ?? $user->posyandu_id;
         $upcomingSchedules = $posyanduId !== null
@@ -112,6 +136,7 @@ class DashboardController extends Controller
                 'visits_count' => $child->visits_count,
             ])->values()->all(),
             'selectedChildId' => $selectedChild?->id,
+            'recommendedArticles' => $recommendedArticles,
             'selectedChild' => $selectedChild !== null ? [
                 'id' => $selectedChild->id,
                 'name' => $selectedChild->name,
