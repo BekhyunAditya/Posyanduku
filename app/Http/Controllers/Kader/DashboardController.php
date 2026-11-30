@@ -9,6 +9,7 @@ use App\Models\PosyanduSchedule;
 use App\Models\PosyanduVisit;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,25 +28,27 @@ class DashboardController extends Controller
             ->count();
 
         $measuredThisMonth = GrowthMeasurement::query()
-            ->whereBetween('measured_at', [$monthStart, $monthEnd])
+            ->whereDate('measured_at', '>=', $monthStart)
+            ->whereDate('measured_at', '<=', $monthEnd)
             ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId))
             ->distinct('child_id')
             ->count('child_id');
 
         $visitsThisMonth = PosyanduVisit::query()
-            ->whereBetween('visited_at', [$monthStart, $monthEnd])
+            ->whereDate('visited_at', '>=', $monthStart)
+            ->whereDate('visited_at', '<=', $monthEnd)
             ->where('attendance_status', 'hadir')
-            ->whereHas('child', fn ($query) => $query->where('posyandu_id', $posyanduId))
+            ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId))
             ->count();
 
         $openFollowUpsQuery = PosyanduVisit::query()
             ->openFollowUp()
-            ->whereHas('child', fn ($query) => $query->where('posyandu_id', $posyanduId));
+            ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId));
 
         $openFollowUpsCount = (clone $openFollowUpsQuery)->count();
 
         $openFollowUps = (clone $openFollowUpsQuery)
-            ->with(['child:id,name,nickname,parent_id', 'child.parent:id,name,phone'])
+            ->with(['child:id,name,nickname,parent_id,birth_date', 'child.parent:id,name,phone'])
             ->orderByDesc('visited_at')
             ->limit(5)
             ->get();
@@ -58,7 +61,7 @@ class DashboardController extends Controller
 
         $recentVisits = PosyanduVisit::query()
             ->with(['child:id,name,nickname', 'schedule:id,title'])
-            ->whereHas('child', fn ($query) => $query->where('posyandu_id', $posyanduId))
+            ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId))
             ->orderByDesc('visited_at')
             ->limit(5)
             ->get();
@@ -82,11 +85,66 @@ class DashboardController extends Controller
             ])
             ->all();
 
+        $monthlyVisits = collect(range(11, 0))
+            ->map(function (int $monthsAgo) use ($posyanduId): array {
+                $month = Carbon::now()->startOfMonth()->subMonths($monthsAgo);
+                $start = $month->toDateString();
+                $end = $month->copy()->endOfMonth()->toDateString();
+
+                return [
+                    'month' => $month->format('Y-m'),
+                    'total' => PosyanduVisit::query()
+                        ->whereDate('visited_at', '>=', $start)
+                        ->whereDate('visited_at', '<=', $end)
+                        ->where('attendance_status', 'hadir')
+                        ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId))
+                        ->count(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $monthlyStats = collect(range(11, 0))
+            ->map(function (int $monthsAgo) use ($posyanduId): array {
+                $month = Carbon::now()->startOfMonth()->subMonths($monthsAgo);
+                $start = $month->toDateString();
+                $end = $month->copy()->endOfMonth()->toDateString();
+
+                $visits = PosyanduVisit::query()
+                    ->whereDate('visited_at', '>=', $start)
+                    ->whereDate('visited_at', '<=', $end)
+                    ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId));
+
+                return [
+                    'month' => $month->format('Y-m'),
+                    'total_children' => Child::query()
+                        ->active()
+                        ->where('posyandu_id', $posyanduId)
+                        ->whereDate('created_at', '<=', $end)
+                        ->count(),
+                    'visited_children' => (clone $visits)
+                        ->where('attendance_status', 'hadir')
+                        ->distinct('child_id')
+                        ->count('child_id'),
+                    'follow_ups' => (clone $visits)
+                        ->where('needs_follow_up', true)
+                        ->whereNull('follow_up_resolved_at')
+                        ->count(),
+                    'service_records' => (clone $visits)->count(),
+                ];
+            })
+            ->values()
+            ->all();
+
         collect($openFollowUps->pluck('child_id'))
             ->merge($recentVisits->pluck('child_id'))
             ->merge(collect($recentChildren)->pluck('id'))
             ->unique()
             ->each(fn (int $childId) => $auditLogger->recordChildAccess($kader, $childId, 'kader.dashboard'));
+
+        $openFollowUps->each(
+            fn (PosyanduVisit $visit) => $visit->child?->setAttribute('age_label', $visit->child->ageLabel())
+        );
 
         return Inertia::render('Kader/DashboardKader', [
             'posyandu' => $kader->posyandu?->only(['id', 'name', 'code', 'address', 'routine_schedule']),
@@ -98,6 +156,8 @@ class DashboardController extends Controller
             ],
             'nextSchedule' => $upcomingSchedules->first(),
             'upcomingSchedules' => $upcomingSchedules,
+            'monthlyVisits' => $monthlyVisits,
+            'monthlyStats' => $monthlyStats,
             'openFollowUps' => $openFollowUps,
             'recentVisits' => $recentVisits,
             'recentChildren' => $recentChildren,

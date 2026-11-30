@@ -24,8 +24,8 @@ const FOOTER_COLUMNS = [
         title: "Edukasi keluarga",
         links: [
             { label: "Semua artikel", to: "/edukasi" },
-            { label: "Imunisasi", to: "/edukasi?topik=Imunisasi" },
-            { label: "Pertumbuhan", to: "/edukasi?topik=Pertumbuhan" },
+            { label: "Imunisasi", to: "/edukasi?topik=imunisasi-anak" },
+            { label: "Pertumbuhan", to: "/edukasi?topik=pertumbuhan-dan-perkembangan-balita" },
         ],
     },
 ];

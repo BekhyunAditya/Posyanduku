@@ -36,28 +36,62 @@ it('allows verified kader to record visits, services, and follow-ups, then resol
             'needs_follow_up' => true,
             'follow_up_notes' => 'Anjurkan konsultasi pola makan ke bidan puskesmas pekan depan.',
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertRedirect(route('kader.follow-ups.index'));
 
     $visit = PosyanduVisit::query()->where('child_id', $child->id)->firstOrFail();
     expect($visit->needs_follow_up)->toBeTrue()
         ->and($visit->follow_up_resolved_at)->toBeNull();
+    PosyanduVisit::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+        'posyandu_schedule_id' => null,
+        'needs_follow_up' => true,
+        'follow_up_resolved_at' => now(),
+    ]);
 
     // Visits index & follow-ups index
     $this->actingAs($kader)
         ->get(route('kader.visits.index', ['posyandu_schedule_id' => $schedule->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/PelayananVerifikasi')
             ->has('visits.data', 1)
+            ->where('children.0.id', $child->id)
+            ->where('stats.total', 1)
             ->where('visits.data.0.id', $visit->id)
         );
 
     $this->actingAs($kader)
-        ->get(route('kader.follow-ups.index', ['status' => 'open']))
+        ->get(route('kader.follow-ups.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/TindakLanjut')
             ->where('summary.open_count', 1)
-            ->where('summary.resolved_count', 0)
+            ->where('summary.resolved_count', 1)
             ->has('followUps.data', 1)
+            ->where('filters.status', 'open')
+            ->where('children.0.id', $child->id)
+            ->where('stats.total', 1)
+        );
+
+    $this->actingAs($kader)
+        ->get(route('kader.follow-ups.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/TambahTindakLanjut')
+            ->has('children', 1)
+            ->has('schedules')
+            ->where('kaderName', $kader->name)
+        );
+
+    $this->actingAs($kader)
+        ->get(route('kader.follow-ups.show', $visit))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/DetailTindakLanjut')
+            ->where('visit.id', $visit->id)
+            ->where('visit.child.id', $child->id)
+            ->where('visit.kader.id', $kader->id)
         );
 
     // Resolve follow-up
@@ -188,3 +222,50 @@ it('rejects invalid visit data and schedules from another posyandu on store and 
     'unknown attendance' => ['attendance_status', 'not_present'],
     'schedule from another posyandu' => ['posyandu_schedule_id', 'foreign_schedule'],
 ]);
+
+it('shows attendance for the selected schedule date without mixing other dates or posyandu data', function () {
+    $posyandu = Posyandu::factory()->create();
+    $otherPosyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+    $child = Child::factory()->create(['posyandu_id' => $posyandu->id]);
+    $otherChild = Child::factory()->create(['posyandu_id' => $otherPosyandu->id]);
+    $schedule = PosyanduSchedule::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'scheduled_date' => today()->toDateString(),
+    ]);
+    $otherSchedule = PosyanduSchedule::factory()->create(['posyandu_id' => $otherPosyandu->id]);
+
+    $todayVisit = PosyanduVisit::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+        'posyandu_schedule_id' => $schedule->id,
+        'visited_at' => today()->toDateString(),
+        'attendance_status' => 'hadir',
+    ]);
+    PosyanduVisit::factory()->create([
+        'child_id' => $child->id,
+        'kader_id' => $kader->id,
+        'posyandu_schedule_id' => $schedule->id,
+        'visited_at' => today()->subDay()->toDateString(),
+    ]);
+    PosyanduVisit::factory()->create([
+        'child_id' => $otherChild->id,
+        'kader_id' => User::factory()->kader($otherPosyandu)->create()->id,
+        'posyandu_schedule_id' => $otherSchedule->id,
+        'visited_at' => today()->toDateString(),
+    ]);
+
+    $this->actingAs($kader)
+        ->get(route('kader.schedules.visits', ['posyandu_schedule_id' => $schedule->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/HasilKunjungan')
+            ->where('filters.date', today()->toDateString())
+            ->where('filters.posyandu_schedule_id', $schedule->id)
+            ->where('summary.total_registered', 1)
+            ->where('summary.present', 1)
+            ->where('summary.absent', 0)
+            ->has('visits.data', 1)
+            ->where('visits.data.0.id', $todayVisit->id)
+        );
+});

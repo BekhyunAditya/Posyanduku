@@ -44,6 +44,9 @@ Route::middleware(['auth', 'role:kader', 'verified.kader'])
         // Kunjungan, Pelayanan & Tindak Lanjut (#22, #38)
         Route::get('/pelayanan', [VisitController::class, 'index'])->name('visits.index');
         Route::get('/tindak-lanjut', [VisitController::class, 'followUps'])->name('follow-ups.index');
+        Route::get('/tindak-lanjut/tambah', [VisitController::class, 'createFollowUp'])->name('follow-ups.create');
+        Route::get('/tindak-lanjut/{visit}', [VisitController::class, 'showFollowUp'])->name('follow-ups.show');
+        Route::get('/jadwal-kegiatan/kunjungan', [VisitController::class, 'scheduleVisits'])->name('schedules.visits');
         Route::post('/balita/{child}/kunjungan', [VisitController::class, 'store'])->name('visits.store');
         Route::put('/balita/{child}/kunjungan/{visit}', [VisitController::class, 'update'])
             ->scopeBindings()
@@ -53,6 +56,7 @@ Route::middleware(['auth', 'role:kader', 'verified.kader'])
             ->name('visits.destroy');
 
         // Kelola Jadwal Kegiatan Posyandu (#20)
+        Route::get('/jadwal-kegiatan/tambah', [ScheduleController::class, 'create'])->name('schedules.create');
         Route::get('/jadwal-kegiatan', [ScheduleController::class, 'index'])->name('schedules.index');
         Route::post('/jadwal-kegiatan', [ScheduleController::class, 'store'])->name('schedules.store');
         Route::put('/jadwal-kegiatan/{schedule}', [ScheduleController::class, 'update'])->name('schedules.update');

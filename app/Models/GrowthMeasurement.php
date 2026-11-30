@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'age_months',
     'weight_kg',
     'height_cm',
+    'measurement_position',
     'head_circumference_cm',
     'weight_delta_kg',
     'height_delta_cm',

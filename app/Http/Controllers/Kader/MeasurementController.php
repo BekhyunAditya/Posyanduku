@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Kader;
 
+use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kader\StoreGrowthMeasurementRequest;
 use App\Http\Requests\Kader\UpdateGrowthMeasurementRequest;
 use App\Models\Child;
 use App\Models\GrowthMeasurement;
-use App\Services\GrowthChartService;
 use App\Services\AuditLogger;
+use App\Services\GrowthChartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -43,24 +44,38 @@ class MeasurementController extends Controller
             ->unique()
             ->each(fn (int $childId) => $auditLogger->recordChildAccess($kader, $childId, 'kader.measurements.index'));
 
-        $children = Child::query()
+        $childrenQuery = Child::query()
             ->active()
-            ->where('posyandu_id', $kader->posyandu_id)
+            ->where('posyandu_id', $kader->posyandu_id);
+
+        $stats = [
+            'total' => (clone $childrenQuery)->count(),
+            'male' => (clone $childrenQuery)->where('gender', Gender::Male)->count(),
+            'female' => (clone $childrenQuery)->where('gender', Gender::Female)->count(),
+        ];
+
+        $children = (clone $childrenQuery)
+            ->with(['parent:id,name', 'latestMeasurement'])
             ->orderBy('name')
-            ->get(['id', 'name', 'nickname', 'birth_date', 'gender'])
+            ->get(['id', 'name', 'nickname', 'birth_date', 'gender', 'parent_id'])
             ->map(fn (Child $child): array => [
                 'id' => $child->id,
                 'name' => $child->name,
                 'nickname' => $child->nickname,
+                'birth_date' => $child->birth_date->toDateString(),
                 'age_months' => $child->ageInMonths(),
                 'age_label' => $child->ageLabel(),
                 'gender' => $child->gender->value,
+                'gender_label' => $child->gender->label(),
+                'parent' => $child->parent?->only(['id', 'name']),
+                'latest_measurement' => $child->latestMeasurement,
             ])
             ->all();
 
-        return Inertia::render('Kader/DataBalita', [
+        return Inertia::render('Kader/CatatPengukuran', [
             'measurements' => $measurements,
             'children' => $children,
+            'stats' => $stats,
             'filters' => [
                 'child_id' => $childId,
             ],
@@ -77,13 +92,14 @@ class MeasurementController extends Controller
             'age_months' => $child->ageInMonths(Carbon::parse($validated['measured_at'])),
             'weight_kg' => $validated['weight_kg'],
             'height_cm' => $validated['height_cm'],
+            'measurement_position' => $validated['measurement_position'] ?? null,
             'head_circumference_cm' => $validated['head_circumference_cm'] ?? null,
             'notes' => $validated['notes'] ?? null,
         ]);
 
         $this->growthChartService->recalculateSeries($child);
 
-        return redirect()->route('kader.children.show', $child)
+        return redirect()->route('kader.measurements.index', ['child_id' => $child->id])
             ->with('status', 'Hasil pengukuran balita berhasil dicatat.');
     }
 
@@ -95,6 +111,7 @@ class MeasurementController extends Controller
             'measured_at' => $validated['measured_at'],
             'weight_kg' => $validated['weight_kg'],
             'height_cm' => $validated['height_cm'],
+            'measurement_position' => $validated['measurement_position'] ?? null,
             'head_circumference_cm' => $validated['head_circumference_cm'] ?? null,
             'notes' => $validated['notes'] ?? null,
         ]);

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import Navbar from '@/Components/layout/Navbar';
+import ibuAnakLogin from '@/Assets/images/ibu-anak-login.png';
 
 const ROLES = [
     {
@@ -260,7 +261,7 @@ export default function Login() {
                                 />
 
                                 <img
-                                    src="/images/ibu-anak-login.png"
+                                    src={ibuAnakLogin}
                                     alt="Ibu dan balita PosyanduKu"
                                     className="relative z-10 w-full object-contain rounded-b-[22px] select-none"
                                 />

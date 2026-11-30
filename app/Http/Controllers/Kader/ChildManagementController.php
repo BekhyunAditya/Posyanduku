@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Kader;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Models\Child;
+use App\Models\ImmunizationSchedule;
+use App\Models\PosyanduSchedule;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -67,7 +69,7 @@ class ChildManagementController extends Controller
                 fn ($query) => $query->whereDate('birth_date', '<', now()->subMonths(24)->toDateString())
             )
             ->orderBy('name')
-            ->paginate(15)
+            ->paginate(8)
             ->withQueryString()
             ->through(fn (Child $child): array => [
                 'id' => $child->id,
@@ -111,7 +113,7 @@ class ChildManagementController extends Controller
             'immunizations' => fn ($query) => $query->with('schedule:id,code,name,target_age_months,age_label'),
         ]);
 
-        return Inertia::render('Kader/DetailBalitaKader', [
+        return Inertia::render('Kader/DetailBalita', [
             'childId' => $child->id,
             'child' => [
                 'id' => $child->id,
@@ -132,6 +134,14 @@ class ChildManagementController extends Controller
                 'visits' => $child->visits,
                 'immunizations' => $child->immunizations,
             ],
+            'immunizationSchedules' => ImmunizationSchedule::query()
+                ->ordered()
+                ->get(['id', 'code', 'name', 'target_age_months', 'age_label', 'dose_number']),
+            'schedules' => PosyanduSchedule::query()
+                ->where('posyandu_id', $child->posyandu_id)
+                ->orderByDesc('scheduled_date')
+                ->limit(24)
+                ->get(['id', 'title', 'scheduled_date']),
         ]);
     }
 }

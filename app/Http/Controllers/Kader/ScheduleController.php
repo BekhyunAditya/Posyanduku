@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Kader;
 
+use App\Enums\PosyanduActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kader\StorePosyanduScheduleRequest;
 use App\Http\Requests\Kader\UpdatePosyanduScheduleRequest;
@@ -14,6 +15,20 @@ use Inertia\Response;
 
 class ScheduleController extends Controller
 {
+    public function create(): Response
+    {
+        Gate::authorize('create', PosyanduSchedule::class);
+
+        return Inertia::render('Kader/TambahKegiatan', [
+            'activityTypes' => collect(PosyanduActivityType::cases())
+                ->map(fn (PosyanduActivityType $type): array => [
+                    'value' => $type->value,
+                    'label' => $type->label(),
+                ])
+                ->all(),
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', PosyanduSchedule::class);
@@ -31,7 +46,7 @@ class ScheduleController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('Kader/KelolaJadwal', [
+        return Inertia::render('Kader/JadwalKegiatan', [
             'schedules' => $schedules,
             'filters' => [
                 'scope' => $scope,

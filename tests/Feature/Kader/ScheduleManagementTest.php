@@ -52,7 +52,7 @@ it('allows verified kader to create, list, update, and delete posyandu schedules
         ->get(route('kader.schedules.index', ['scope' => 'upcoming']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Kader/KelolaJadwal')
+            ->component('Kader/JadwalKegiatan')
             ->has('schedules.data', 1)
             ->where('schedules.data.0.id', $schedule->id)
         );
@@ -80,6 +80,19 @@ it('allows verified kader to create, list, update, and delete posyandu schedules
         ->assertRedirect(route('kader.schedules.index'));
 
     $this->assertDatabaseMissing('posyandu_schedules', ['id' => $schedule->id]);
+});
+
+it('provides a database-backed schedule form to verified kader', function () {
+    $posyandu = Posyandu::factory()->create();
+    $kader = User::factory()->kader($posyandu)->create();
+
+    $this->actingAs($kader)
+        ->get(route('kader.schedules.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/TambahKegiatan')
+            ->has('activityTypes', 5)
+        );
 });
 
 it('validates schedule times and forbids cross-posyandu or unverified kader management', function () {

@@ -73,9 +73,11 @@ it('allows verified kader to view child details in their posyandu and forbids ot
         ->get(route('kader.children.show', $childA))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Kader/DetailBalitaKader')
+            ->component('Kader/DetailBalita')
             ->where('child.id', $childA->id)
             ->where('child.name', $childA->name)
+            ->has('immunizationSchedules')
+            ->has('schedules')
         );
 
     $this->actingAs($kaderA)

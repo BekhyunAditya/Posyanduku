@@ -8,15 +8,9 @@ const MENU_ITEMS = [
         href: '/admin/dashboard',
         matchPaths: ['/admin', '/admin/dashboard', '/admin/ringkasan'],
     },
-    { key: 'akun', label: 'Akun & peran', href: '/admin/akun', matchPaths: ['/admin/akun'] },
+    { key: 'akun', label: 'Akun & peran', href: '/admin/pengguna', matchPaths: ['/admin/pengguna'] },
     { key: 'posyandu', label: 'Data posyandu', href: '/admin/posyandu', matchPaths: ['/admin/posyandu'] },
     { key: 'edukasi', label: 'Artikel & edukasi', href: '/admin/edukasi', matchPaths: ['/admin/edukasi'] },
-    {
-        key: 'kategori-edukasi',
-        label: 'Kategori edukasi',
-        href: '/admin/kategori-edukasi',
-        matchPaths: ['/admin/kategori-edukasi'],
-    },
     { key: 'pengaturan', label: 'Pengaturan', href: '/admin/pengaturan', matchPaths: ['/admin/pengaturan'] },
 ];
 

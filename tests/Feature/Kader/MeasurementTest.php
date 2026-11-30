@@ -37,7 +37,7 @@ it('allows verified kader to create, update, and delete measurements while recal
             'head_circumference_cm' => 45.2,
             'notes' => 'Pengukuran pertama',
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertRedirect(route('kader.measurements.index', ['child_id' => $child->id]));
 
     // Second measurement (1 month ago)
     $this->actingAs($kader)
@@ -47,7 +47,7 @@ it('allows verified kader to create, update, and delete measurements while recal
             'height_cm' => 75.5,
             'notes' => 'Pengukuran kedua',
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertRedirect(route('kader.measurements.index', ['child_id' => $child->id]));
 
     $measurements = $child->growthMeasurements()->orderBy('measured_at')->get();
     expect($measurements)->toHaveCount(2)
@@ -61,8 +61,11 @@ it('allows verified kader to create, update, and delete measurements while recal
         ->get(route('kader.measurements.index', ['child_id' => $child->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('Kader/CatatPengukuran')
             ->has('measurements.data', 2)
             ->has('children', 1)
+            ->where('children.0.id', $child->id)
+            ->where('stats.total', 1)
         );
 
     // Update first measurement -> second measurement's delta must recalculate automatically

@@ -20,6 +20,8 @@ class DashboardController extends Controller
 {
     public function __invoke(): Response
     {
+        $monthStart = now()->startOfMonth()->toDateString();
+        $monthEnd = now()->endOfMonth()->toDateString();
         $pendingKadersQuery = User::query()
             ->where('role', UserRole::Kader)
             ->whereNull('kader_verified_at');
@@ -60,11 +62,36 @@ class DashboardController extends Controller
             ->limit(5)
             ->get(['id', 'education_category_id', 'author_id', 'title', 'slug', 'is_published', 'published_at']);
 
+        $posyanduActivity = Posyandu::query()
+            ->withCount([
+                'users as active_kaders_count' => fn ($query) => $query
+                    ->where('role', UserRole::Kader)
+                    ->whereNotNull('kader_verified_at')
+                    ->where('is_active', true),
+                'children as registered_children_count' => fn ($query) => $query->active(),
+            ])
+            ->orderBy('name')
+            ->limit(5)
+            ->get(['id', 'name', 'code', 'is_active'])
+            ->map(fn (Posyandu $posyandu): array => [
+                'id' => $posyandu->id,
+                'nama' => $posyandu->name,
+                'kaderAktif' => $posyandu->active_kaders_count,
+                'balitaTerdaftar' => $posyandu->registered_children_count,
+                'kunjunganBulanIni' => PosyanduVisit::query()
+                    ->whereBetween('visited_at', [$monthStart, $monthEnd])
+                    ->whereHas('child', fn ($query) => $query->where('posyandu_id', $posyandu->id))
+                    ->count(),
+                'status' => $posyandu->is_active ? 'Aktif' : 'Nonaktif',
+            ])
+            ->all();
+
         return Inertia::render('Admin/DashboardAdmin', [
             'summary' => $summary,
             'pendingKaders' => $pendingKaders,
             'upcomingSchedules' => $upcomingSchedules,
             'recentArticles' => $recentArticles,
+            'posyanduActivity' => $posyanduActivity,
         ]);
     }
 }

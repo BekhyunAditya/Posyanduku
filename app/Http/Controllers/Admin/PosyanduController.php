@@ -19,7 +19,11 @@ class PosyanduController extends Controller
         $status = $request->string('status')->toString();
 
         $posyandus = Posyandu::query()
-            ->withCount(['children', 'users', 'schedules'])
+            ->withCount([
+                'children',
+                'schedules',
+                'users as kaders_count' => fn ($query) => $query->where('role', \App\Enums\UserRole::Kader),
+            ])
             ->when(
                 $search !== '',
                 fn ($query) => $query->where(function ($subQuery) use ($search): void {
