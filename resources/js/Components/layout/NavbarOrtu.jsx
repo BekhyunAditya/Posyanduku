@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { label: 'Pertumbuhan', to: '/ortu/pertumbuhan' },
   { label: 'Jadwal', to: '/ortu/jadwal-posyandu' },
   { label: 'Panduan', to: '/ortu/panduan-kunjungan' },
-  { label: 'Edukasi', to: '/edukasi' },
+  { label: 'Edukasi', to: '/ortu/edukasi' },
 ];
 
 const ACCOUNT_LINKS = [
