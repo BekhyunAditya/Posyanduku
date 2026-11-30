@@ -62,7 +62,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get(['id', 'education_category_id', 'author_id', 'title', 'slug', 'is_published', 'published_at']);
 
-        $posyanduActivity = Posyandu::query()
+        $posyandus = Posyandu::query()
             ->withCount([
                 'users as active_kaders_count' => fn ($query) => $query
                     ->where('role', UserRole::Kader)
@@ -72,16 +72,26 @@ class DashboardController extends Controller
             ])
             ->orderBy('name')
             ->limit(5)
-            ->get(['id', 'name', 'code', 'is_active'])
+            ->get(['id', 'name', 'code', 'is_active']);
+
+        $visitsByPosyandu = $posyandus->isEmpty()
+            ? collect()
+            : PosyanduVisit::query()
+                ->join('children', 'children.id', '=', 'posyandu_visits.child_id')
+                ->whereIn('children.posyandu_id', $posyandus->pluck('id'))
+                ->whereDate('posyandu_visits.visited_at', '>=', $monthStart)
+                ->whereDate('posyandu_visits.visited_at', '<=', $monthEnd)
+                ->selectRaw('children.posyandu_id, COUNT(*) as total')
+                ->groupBy('children.posyandu_id')
+                ->pluck('total', 'children.posyandu_id');
+
+        $posyanduActivity = $posyandus
             ->map(fn (Posyandu $posyandu): array => [
                 'id' => $posyandu->id,
                 'nama' => $posyandu->name,
                 'kaderAktif' => $posyandu->active_kaders_count,
                 'balitaTerdaftar' => $posyandu->registered_children_count,
-                'kunjunganBulanIni' => PosyanduVisit::query()
-                    ->whereBetween('visited_at', [$monthStart, $monthEnd])
-                    ->whereHas('child', fn ($query) => $query->where('posyandu_id', $posyandu->id))
-                    ->count(),
+                'kunjunganBulanIni' => (int) ($visitsByPosyandu[$posyandu->id] ?? 0),
                 'status' => $posyandu->is_active ? 'Aktif' : 'Nonaktif',
             ])
             ->all();

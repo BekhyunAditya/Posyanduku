@@ -85,56 +85,52 @@ class DashboardController extends Controller
             ])
             ->all();
 
-        $monthlyVisits = collect(range(11, 0))
-            ->map(function (int $monthsAgo) use ($posyanduId): array {
-                $month = Carbon::now()->startOfMonth()->subMonths($monthsAgo);
-                $start = $month->toDateString();
-                $end = $month->copy()->endOfMonth()->toDateString();
+        $windowStart = Carbon::now()->startOfMonth()->subMonths(11);
+        $windowEnd = Carbon::now()->endOfMonth();
 
-                return [
-                    'month' => $month->format('Y-m'),
-                    'total' => PosyanduVisit::query()
-                        ->whereDate('visited_at', '>=', $start)
-                        ->whereDate('visited_at', '<=', $end)
-                        ->where('attendance_status', 'hadir')
-                        ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId))
-                        ->count(),
-                ];
-            })
-            ->values()
+        $childCreatedDates = Child::query()
+            ->active()
+            ->where('posyandu_id', $posyanduId)
+            ->whereDate('created_at', '<=', $windowEnd->toDateString())
+            ->pluck('created_at')
+            ->map(fn ($createdAt): string => Carbon::parse($createdAt)->toDateString())
             ->all();
 
-        $monthlyStats = collect(range(11, 0))
-            ->map(function (int $monthsAgo) use ($posyanduId): array {
-                $month = Carbon::now()->startOfMonth()->subMonths($monthsAgo);
-                $start = $month->toDateString();
-                $end = $month->copy()->endOfMonth()->toDateString();
+        $visitsByMonth = PosyanduVisit::query()
+            ->whereDate('visited_at', '>=', $windowStart->toDateString())
+            ->whereDate('visited_at', '<=', $windowEnd->toDateString())
+            ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId))
+            ->get(['child_id', 'visited_at', 'attendance_status', 'needs_follow_up', 'follow_up_resolved_at'])
+            ->groupBy(fn (PosyanduVisit $visit): string => $visit->visited_at->format('Y-m'));
 
-                $visits = PosyanduVisit::query()
-                    ->whereDate('visited_at', '>=', $start)
-                    ->whereDate('visited_at', '<=', $end)
-                    ->whereHas('child', fn ($query) => $query->active()->where('posyandu_id', $posyanduId));
+        $monthlyVisits = [];
+        $monthlyStats = [];
 
-                return [
-                    'month' => $month->format('Y-m'),
-                    'total_children' => Child::query()
-                        ->active()
-                        ->where('posyandu_id', $posyanduId)
-                        ->whereDate('created_at', '<=', $end)
-                        ->count(),
-                    'visited_children' => (clone $visits)
-                        ->where('attendance_status', 'hadir')
-                        ->distinct('child_id')
-                        ->count('child_id'),
-                    'follow_ups' => (clone $visits)
-                        ->where('needs_follow_up', true)
-                        ->whereNull('follow_up_resolved_at')
-                        ->count(),
-                    'service_records' => (clone $visits)->count(),
-                ];
-            })
-            ->values()
-            ->all();
+        foreach (range(11, 0) as $monthsAgo) {
+            $month = Carbon::now()->startOfMonth()->subMonths($monthsAgo);
+            $monthKey = $month->format('Y-m');
+            $monthEndDate = $month->copy()->endOfMonth()->toDateString();
+            $monthVisits = $visitsByMonth->get($monthKey, collect());
+            $presentVisits = $monthVisits->where('attendance_status', 'hadir');
+
+            $monthlyVisits[] = [
+                'month' => $monthKey,
+                'total' => $presentVisits->count(),
+            ];
+
+            $monthlyStats[] = [
+                'month' => $monthKey,
+                'total_children' => count(array_filter(
+                    $childCreatedDates,
+                    static fn (string $createdDate): bool => $createdDate <= $monthEndDate
+                )),
+                'visited_children' => $presentVisits->pluck('child_id')->unique()->count(),
+                'follow_ups' => $monthVisits
+                    ->filter(static fn (PosyanduVisit $visit): bool => (bool) $visit->needs_follow_up && $visit->follow_up_resolved_at === null)
+                    ->count(),
+                'service_records' => $monthVisits->count(),
+            ];
+        }
 
         collect($openFollowUps->pluck('child_id'))
             ->merge($recentVisits->pluck('child_id'))
