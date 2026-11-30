@@ -93,6 +93,45 @@ it('renders parent dashboard with child profile, latest measurement, growth summ
         );
 });
 
+it('loads the latest admin-managed posyandu details for the next parent visit', function () {
+    $this->freezeTime();
+
+    $admin = User::factory()->admin()->create();
+    $posyandu = Posyandu::factory()->create([
+        'name' => 'Posyandu Melati 01',
+        'address' => 'Balai Warga RW 03, Jl. Melati Indah No. 12',
+    ]);
+    $parent = User::factory()->orangTua()->create(['posyandu_id' => $posyandu->id]);
+    $child = Child::factory()->create([
+        'parent_id' => $parent->id,
+        'posyandu_id' => $posyandu->id,
+    ]);
+    $schedule = PosyanduSchedule::factory()->create([
+        'posyandu_id' => $posyandu->id,
+        'scheduled_date' => today()->addWeek()->toDateString(),
+        'location' => $posyandu->address,
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.posyandus.update', $posyandu), [
+            'name' => 'Posyandu Melati Baru',
+            'address' => 'Jl. Melati Baru No. 25, Balai Warga RW 04',
+        ])
+        ->assertRedirect(route('admin.posyandus.index'))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($parent)
+        ->get(route('ortu.dashboard', ['child_id' => $child->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('OrangTua/DashboardOrtu')
+            ->where('nextSchedule.id', $schedule->id)
+            ->where('nextSchedule.posyandu.id', $posyandu->id)
+            ->where('nextSchedule.posyandu.name', 'Posyandu Melati Baru')
+            ->where('nextSchedule.posyandu.address', 'Jl. Melati Baru No. 25, Balai Warga RW 04')
+        );
+});
+
 it('renders kader dashboard scoped strictly to the kaders posyandu', function () {
     $posyanduA = Posyandu::factory()->create();
     $posyanduB = Posyandu::factory()->create();
