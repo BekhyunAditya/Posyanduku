@@ -63,6 +63,8 @@ it('seeds master data idempotently across all foundation seeders', function () {
         ->and(ChecklistTemplate::query()->activeOrdered()->count())->toBe(4)
         ->and(SystemSetting::query()->count())->toBe(6);
 
+    expect(GrowthMeasurement::query()->whereNull('measurement_position')->count())->toBe(0);
+
     expect(SystemSetting::getValue('site_name'))->toBe('PosyanduKu')
         ->and(SystemSetting::getValue('notifications_in_app_enabled'))->toBeTrue();
 });

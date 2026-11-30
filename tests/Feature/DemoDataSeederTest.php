@@ -39,6 +39,7 @@ it('creates complete demo data across roles, posyandus, and child health feature
         ->and(User::query()->whereIn('email', $demoEmails)->where('role', UserRole::Admin)->count())->toBe(1)
         ->and(User::query()->whereIn('email', $demoEmails)->where('role', UserRole::Kader)->whereNotNull('kader_verified_at')->count())->toBe(2)
         ->and(GrowthMeasurement::query()->whereIn('child_id', $demoChildIds)->count())->toBe(20)
+        ->and(GrowthMeasurement::query()->whereIn('child_id', $demoChildIds)->whereNull('measurement_position')->count())->toBe(0)
         ->and(ChildImmunization::query()->whereIn('child_id', $demoChildIds)->count())->toBe(20)
         ->and(PosyanduSchedule::query()->where('title', 'like', 'Demo Kegiatan %')->count())->toBe(4)
         ->and(PosyanduVisit::query()->whereIn('child_id', $demoChildIds)->count())->toBe(4)
