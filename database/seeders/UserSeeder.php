@@ -113,6 +113,7 @@ class UserSeeder extends Seeder
                     'measured_at' => now()->subMonths($item['months_ago'])->toDateString(),
                     'weight_kg' => $item['weight_kg'],
                     'height_cm' => $item['height_cm'],
+                    'measurement_position' => $item['age_months'] < 24 ? 'berbaring' : 'berdiri',
                     'weight_delta_kg' => $item['weight_delta_kg'],
                     'height_delta_cm' => $item['height_delta_cm'],
                     'notes' => 'Pengukuran rutin posyandu.',

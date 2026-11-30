@@ -60,7 +60,10 @@ export default function Login() {
 
     return (
         <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-12">
-            <Navbar />
+            {/* Floating Navbar — disamakan lebar container-nya (max-w-[1224px]) dengan <main> */}
+                        <div className="w-full [&>header>div]:max-w-[1224px] [&>div]:max-w-[1224px] [&_nav]:max-w-[1224px]">
+                            <Navbar />
+                        </div>
 
             <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">

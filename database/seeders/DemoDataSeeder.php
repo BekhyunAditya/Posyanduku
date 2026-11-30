@@ -222,6 +222,7 @@ class DemoDataSeeder extends Seeder
                 'age_months' => $ageMonths,
                 'weight_kg' => round(4 + ($ageMonths * 0.24), 2),
                 'height_cm' => round(52 + ($ageMonths * 1.08), 1),
+                'measurement_position' => $ageMonths < 24 ? 'berbaring' : 'berdiri',
                 'head_circumference_cm' => null,
                 'notes' => null,
             ]);
