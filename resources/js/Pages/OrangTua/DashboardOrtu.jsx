@@ -63,7 +63,12 @@ export default function DashboardOrtu({
     kunjunganBerikutnya: {
       tanggal: nextSchedule ? formatDate(nextSchedule.scheduled_date) : 'Belum ada jadwal',
       waktu: scheduleTime || 'Waktu belum ditentukan',
-      tempat: nextSchedule?.posyandu?.address || 'Lokasi belum ditentukan',
+      tempat:
+        [nextSchedule?.posyandu?.village, nextSchedule?.posyandu?.district, nextSchedule?.posyandu?.city]
+          .filter(Boolean)
+          .join(' · ') ||
+        nextSchedule?.posyandu?.address ||
+        'Lokasi belum ditentukan',
       posyandu: nextSchedule?.posyandu?.name || selectedChild?.posyandu?.name || '',
     },
     ringkasan: {

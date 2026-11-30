@@ -9,6 +9,7 @@ use App\Models\Child;
 use App\Models\GrowthMeasurement;
 use App\Models\Posyandu;
 use App\Models\PosyanduSchedule;
+use App\Models\PosyanduVisit;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -117,6 +118,23 @@ class UserSeeder extends Seeder
                     'weight_delta_kg' => $item['weight_delta_kg'],
                     'height_delta_cm' => $item['height_delta_cm'],
                     'notes' => 'Pengukuran rutin posyandu.',
+                ]
+            );
+        }
+
+        foreach (range(1, 6) as $visitNumber) {
+            PosyanduVisit::query()->updateOrCreate(
+                [
+                    'child_id' => $child->id,
+                    'service_notes' => "Kunjungan contoh ke-{$visitNumber} Nadia.",
+                ],
+                [
+                    'posyandu_schedule_id' => null,
+                    'kader_id' => $kader->id,
+                    'visited_at' => now()->startOfMonth()->addDays(($visitNumber - 1) * 2)->min(now())->toDateString(),
+                    'attendance_status' => 'hadir',
+                    'services_provided' => ['penimbangan', 'pengukuran_tinggi'],
+                    'needs_follow_up' => false,
                 ]
             );
         }

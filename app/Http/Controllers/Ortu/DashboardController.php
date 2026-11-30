@@ -30,7 +30,7 @@ class DashboardController extends Controller
 
         $children = $user->children()
             ->active()
-            ->with('posyandu:id,name,address')
+            ->with('posyandu:id,name,address,village,district,city')
             ->withCount('visits')
             ->orderBy('name')
             ->get();
@@ -72,7 +72,7 @@ class DashboardController extends Controller
             ? PosyanduSchedule::query()
                 ->published()
                 ->upcoming()
-                ->with('posyandu:id,name,address')
+                ->with('posyandu:id,name,address,village,district,city')
                 ->where('posyandu_id', $posyanduId)
                 ->limit(3)
                 ->get()
@@ -134,7 +134,7 @@ class DashboardController extends Controller
                 'age_label' => $child->ageLabel(),
                 'gender' => $child->gender->value,
                 'gender_label' => $child->gender->label(),
-                'posyandu' => $child->posyandu?->only(['id', 'name', 'address']),
+                'posyandu' => $child->posyandu?->only(['id', 'name', 'address', 'village', 'district', 'city']),
                 'visits_count' => $child->visits_count,
             ])->values()->all(),
             'selectedChildId' => $selectedChild?->id,
@@ -148,7 +148,7 @@ class DashboardController extends Controller
                 'age_label' => $selectedChild->ageLabel(),
                 'gender' => $selectedChild->gender->value,
                 'gender_label' => $selectedChild->gender->label(),
-                'posyandu' => $selectedChild->posyandu?->only(['id', 'name', 'address']),
+                'posyandu' => $selectedChild->posyandu?->only(['id', 'name', 'address', 'village', 'district', 'city']),
                 'visits_count' => $selectedChild->visits_count,
             ] : null,
             'latestMeasurement' => $growthPayload !== null ? ($growthPayload['history'][0] ?? null) : null,
