@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\Gender;
+use App\Models\Child;
 use App\Models\ChildChecklistProgress;
 use App\Models\ChildImmunization;
-use App\Models\Child;
 use App\Models\ConsultationNote;
 use App\Models\GrowthMeasurement;
 use App\Models\Posyandu;
@@ -246,3 +246,28 @@ it('rejects invalid child birth measurements on store and update', function (str
         ->put(route('ortu.children.update', $child), $updatePayload)
         ->assertSessionHasErrors($field);
 })->with('invalid child birth measurements');
+
+it('defaults nickname to first name when nickname key is omitted on store and update', function () {
+    $parent = User::factory()->orangTua()->create();
+
+    $this->actingAs($parent)
+        ->post(route('ortu.children.store'), [
+            'name' => 'Kirana Lestari',
+            'birth_date' => today()->subMonths(10)->toDateString(),
+            'gender' => 'P',
+        ])
+        ->assertRedirect(route('ortu.children.confirm'));
+
+    $child = Child::query()->where('parent_id', $parent->id)->firstOrFail();
+    expect($child->nickname)->toBe('Kirana');
+
+    $this->actingAs($parent)
+        ->put(route('ortu.children.update', $child), [
+            'name' => 'Nayla Lestari',
+            'birth_date' => today()->subMonths(10)->toDateString(),
+            'gender' => 'P',
+        ])
+        ->assertRedirect(route('ortu.children.confirm'));
+
+    expect($child->fresh()->nickname)->toBe('Nayla');
+});

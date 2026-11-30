@@ -19,10 +19,11 @@ class NotificationController extends Controller
         }
 
         $user = $request->user();
+        $limit = max(1, min(50, $request->integer('limit', 3)));
 
         $notifications = $user->unreadNotifications()
             ->latest()
-            ->limit(3)
+            ->limit($limit)
             ->get()
             ->map(fn ($notification): array => [
                 'id' => $notification->id,

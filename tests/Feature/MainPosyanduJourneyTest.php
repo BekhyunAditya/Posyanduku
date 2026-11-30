@@ -1,8 +1,8 @@
 <?php
 
+use App\Enums\Gender;
 use App\Enums\ImmunizationStatus;
 use App\Enums\PosyanduActivityType;
-use App\Enums\Gender;
 use App\Enums\VerificationStatus;
 use App\Models\Child;
 use App\Models\ImmunizationSchedule;

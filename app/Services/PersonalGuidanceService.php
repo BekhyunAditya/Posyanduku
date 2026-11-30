@@ -10,7 +10,7 @@ class PersonalGuidanceService
      * Resolve only supported, explicitly coded triggers. Rule records cannot
      * execute arbitrary expressions or produce an automated diagnosis.
      *
-     * @param array<string, mixed>|null $comparison
+     * @param  array<string, mixed>|null  $comparison
      * @return array<string, mixed>|null
      */
     public function forComparison(?array $comparison): ?array
