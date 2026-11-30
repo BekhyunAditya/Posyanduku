@@ -12,9 +12,9 @@ import Navbar from '@/Components/layout/Navbar';
 
 const FEATURES = [
     { icon: BarChart3, text: 'Pantau Riwayat Tumbuh Kembang' },
-    { icon: Calendar, text: 'Pantau Riwayat Tumbuh Kembang' },
-    { icon: BookOpen, text: 'Pantau Riwayat Tumbuh Kembang' },
-    { icon: Heart, text: 'Pantau Riwayat Tumbuh Kembang' },
+    { icon: Calendar, text: 'Lihat Jadwal Kegiatan Posyandu' },
+    { icon: BookOpen, text: 'Baca Artikel Kesehatan Anak' },
+    { icon: Heart, text: 'Pantau Jadwal dan Riwayat Imunisasi' },
 ];
 
 export default function Register() {

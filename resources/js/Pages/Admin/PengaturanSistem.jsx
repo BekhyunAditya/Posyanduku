@@ -3,24 +3,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import SidebarAdmin from '../../Components/layout/SidebarAdmin';
 
-const REFERENCE_ROWS = [
-    {
-        konfigurasi: 'Kurva pertumbuhan',
-        sumber: 'Standar WHO + acuan nasional sesuai kebutuhan',
-        status: 'Belum dikonfigurasi',
-    },
-    {
-        konfigurasi: 'Jadwal imunisasi',
-        sumber: 'Panduan Kemenkes yang berlaku',
-        status: 'Menunggu verifikasi',
-    },
-    {
-        konfigurasi: 'Pencatatan perubahan',
-        sumber: 'Akun, waktu, aksi, dan objek yang berubah',
-        status: 'Dirancang untuk implementasi',
-    },
-];
-
 const MONTH_OPTIONS = ['November 2026', 'Oktober 2026', 'September 2026'];
 
 const buildInitialValues = (settings) =>
@@ -28,7 +10,7 @@ const buildInitialValues = (settings) =>
 
 const isBooleanTrue = (value) => ['true', '1', 'on', 'yes'].includes(String(value).toLowerCase());
 
-const PengaturanSistem = ({ settings = [] }) => {
+const PengaturanSistem = ({ settings = [], referenceRows = [] }) => {
     const { flash } = usePage().props;
     const [selectedMonth, setSelectedMonth] = useState('November 2026');
     const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -269,7 +251,7 @@ const PengaturanSistem = ({ settings = [] }) => {
                                         Konfigurasi
                                     </th>
                                     <th className="py-3 px-4">
-                                        Sumber yang diperlukan
+                                        Sumber acuan
                                     </th>
                                     <th className="py-3 px-4 rounded-r-[10px]">
                                         Status
@@ -277,16 +259,16 @@ const PengaturanSistem = ({ settings = [] }) => {
                                 </tr>
                             </thead>
                             <tbody className="text-[13px] text-[#334155]">
-                                {REFERENCE_ROWS.map((row) => (
+                                {referenceRows.map((row) => (
                                     <tr
-                                        key={row.konfigurasi}
+                                        key={row.key}
                                         className="border-b border-[#7B9EC0]/60 hover:bg-[#F8FAFC] transition-colors"
                                     >
                                         <td className="py-3.5 px-4 font-medium text-[#1E293B]">
-                                            {row.konfigurasi}
+                                            {row.label}
                                         </td>
                                         <td className="py-3.5 px-4 text-[#1E293B]">
-                                            {row.sumber}
+                                            {row.source}
                                         </td>
                                         <td className="py-3.5 px-4 text-[#1E293B]">
                                             {row.status}

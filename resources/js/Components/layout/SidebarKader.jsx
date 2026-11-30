@@ -14,6 +14,8 @@ const MENU_ITEMS = [
 const SidebarKader = () => {
     const { url, props } = usePage();
     const currentPath = url.split('?')[0];
+    const user = props.auth?.user;
+    const posyanduName = user?.posyandu?.name;
 
     const menuItems = MENU_ITEMS.map((item) => ({
         ...item,
@@ -26,8 +28,8 @@ const SidebarKader = () => {
             homeHref="/kader/dashboard"
             menuItems={menuItems}
             profile={{
-                name: props.auth?.user?.name || 'Siti Rahmawati',
-                detail: 'Kader • Melati 01',
+                name: user?.name || 'Kader',
+                detail: posyanduName ? `Kader • ${posyanduName}` : 'Kader',
             }}
         />
     );

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSystemSettingsRequest;
+use App\Models\AuditLog;
+use App\Models\ImmunizationSchedule;
 use App\Models\SystemSetting;
+use App\Models\WhoGrowthStandard;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,9 +21,37 @@ class SettingController extends Controller
             ->orderBy('id')
             ->get();
 
+        $whoReferenceCount = WhoGrowthStandard::query()->count();
+        $immunizationScheduleCount = ImmunizationSchedule::query()->count();
+        $auditLogCount = AuditLog::query()->count();
+
         return Inertia::render('Admin/PengaturanSistem', [
             'settings' => $settings,
             'groupedSettings' => $settings->groupBy('group'),
+            'referenceRows' => [
+                [
+                    'key' => 'who',
+                    'label' => 'Kurva pertumbuhan',
+                    'source' => 'Standar Pertumbuhan Anak WHO',
+                    'status' => $whoReferenceCount > 0
+                        ? "Tersedia ({$whoReferenceCount} data referensi)"
+                        : 'Belum ada data referensi',
+                ],
+                [
+                    'key' => 'kemenkes',
+                    'label' => 'Jadwal imunisasi',
+                    'source' => 'Pedoman Kementerian Kesehatan RI',
+                    'status' => $immunizationScheduleCount > 0
+                        ? "Tersedia ({$immunizationScheduleCount} jadwal)"
+                        : 'Belum ada jadwal imunisasi',
+                ],
+                [
+                    'key' => 'audit_log',
+                    'label' => 'Pencatatan perubahan',
+                    'source' => 'Akses dan perubahan data balita: akun, waktu, aksi, dan objek',
+                    'status' => "Aktif ({$auditLogCount} catatan)",
+                ],
+            ],
         ]);
     }
 

@@ -1,13 +1,17 @@
 <?php
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('confirm password screen can be rendered', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->get('/konfirmasi-kata-sandi');
 
-    $response->assertStatus(200);
+    $response->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/ConfirmPassword', true)
+        );
 });
 
 test('password can be confirmed', function () {
