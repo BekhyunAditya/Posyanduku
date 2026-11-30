@@ -1,8 +1,8 @@
 <?php
 
+use App\Enums\Gender;
 use App\Enums\ImmunizationStatus;
 use App\Enums\PosyanduActivityType;
-use App\Enums\Gender;
 use App\Enums\VerificationStatus;
 use App\Models\Child;
 use App\Models\ImmunizationSchedule;
@@ -51,7 +51,7 @@ it('connects parent registration child profile kader services and parent health 
             'height_cm' => 72.5,
             'head_circumference_cm' => 45.0,
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertRedirect(route('kader.measurements.index', ['child_id' => $child->id]));
 
     $immunizationSchedule = ImmunizationSchedule::query()->where('code', 'HB-0')->firstOrFail();
     $this->actingAs($kader)

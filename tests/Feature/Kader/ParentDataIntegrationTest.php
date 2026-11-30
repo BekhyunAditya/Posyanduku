@@ -45,7 +45,7 @@ it('makes kader measurements, immunizations, visits, schedules, and follow-ups v
             'weight_kg' => 9.4,
             'height_cm' => 75.5,
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertRedirect(route('kader.measurements.index', ['child_id' => $child->id]));
 
     $this->actingAs($kader)
         ->post(route('kader.immunizations.store', $child), [
@@ -65,7 +65,7 @@ it('makes kader measurements, immunizations, visits, schedules, and follow-ups v
             'needs_follow_up' => true,
             'follow_up_notes' => 'Pantau kembali bulan depan.',
         ])
-        ->assertRedirect(route('kader.children.show', $child));
+        ->assertRedirect(route('kader.follow-ups.index'));
 
     $this->actingAs($parent)
         ->get(route('ortu.growth.index'))
