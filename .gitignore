@@ -1,7 +1,31 @@
-/vendor/
+/vendor
 node_modules/
+*.log
 npm-debug.log
 yarn-error.log
+
+# OS & Editor / IDE
+.DS_Store
+Thumbs.db
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode
+/.zed
+_ide_helper.php
+
+# AI / Agent & MCP Configuration
+/.claude/
+/.ai/
+/.gemini/
+/.windsurf/
+/.kiro/
+/.qoder/
+/.opencode/
+/boost.json
+/.mcp.json
+/CLAUDE.local.md
 
 # Laravel 4 specific
 bootstrap/compiled.php
@@ -15,17 +39,19 @@ public/hot
 public_html/storage
 public_html/hot
 
+/public/build
+/public/fonts-manifest.dev.json
 storage/*.key
+/storage/pail
+
 .env
+.env.backup
+.env.production
 Homestead.yaml
 Homestead.json
 /.vagrant
 .phpunit.result.cache
 /.phpunit.cache
-
-/public/build
-/storage/pail
-.env.backup
-.env.production
 .phpactor.json
 auth.json
+/frontend/
