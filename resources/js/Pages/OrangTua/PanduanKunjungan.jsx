@@ -1,106 +1,69 @@
-import { useState, useEffect } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Users, ClipboardCheck, Shield, Check } from 'lucide-react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
-const VISIT_PURPOSES = [
-  {
-    id: 'penimbangan',
-    title: 'Penimbangan dan pelayanan balita',
-    description: '',
-    icon: Users,
-    kegiatan: {
-      tanggal: '20 November 2026',
-      judul: 'Penimbangan & pelayanan balita',
-      waktu: '08:00 – 11:00 WIB',
-      lokasi: 'Balai RW 03 Posyandu Melati 01',
-    },
-    checklist: [
-      { id: 'step-1', label: 'Periksa jadwal dan lokasi posyandu' },
-      { id: 'step-2', label: 'Siapkan Buku KIA dan keperluan anak' },
-      { id: 'step-3', label: 'Datang untuk pengukuran atau pelayanan' },
-      { id: 'step-4', label: 'Lihat hasil dan arahan tindak lanjut' },
-    ],
-  },
-  {
-    id: 'imunisasi',
-    title: 'Kunjungan 2',
-    description: 'Catat pengukuran dan kelola kegiatan posyandu.',
-    icon: ClipboardCheck,
-    kegiatan: {
-      tanggal: '27 November 2026',
-      judul: 'Layanan imunisasi & vitamin balita',
-      waktu: '08:30 – 11:00 WIB',
-      lokasi: 'Balai RW 03 Posyandu Melati 01',
-    },
-    checklist: [
-      { id: 'step-1', label: 'Periksa jadwal vaksin anak sesuai usia' },
-      { id: 'step-2', label: 'Bawa Buku KIA & pastikan kondisi anak sehat' },
-      { id: 'step-3', label: 'Lakukan pencatatan & pemberian imunisasi' },
-      { id: 'step-4', label: 'Pantau kondisi anak dan catat jadwal berikutnya' },
-    ],
-  },
-  {
-    id: 'konsultasi',
-    title: 'Kunjungan 3',
-    description: 'Kelola akun, data posyandu, dan artikel.',
-    icon: Shield,
-    kegiatan: {
-      tanggal: '04 Desember 2026',
-      judul: 'Konsultasi gizi & penyuluhan MPASI',
-      waktu: '09:00 – 11:30 WIB',
-      lokasi: 'Balai RW 03 Posyandu Melati 01',
-    },
-    checklist: [
-      { id: 'step-1', label: 'Tinjau grafik berat & panjang badan terakhir' },
-      { id: 'step-2', label: 'Catat pola makan anak dan pertanyaan konsultasi' },
-      { id: 'step-3', label: 'Diskusikan hasil pengukuran bersama kader' },
-      { id: 'step-4', label: 'Terapkan panduan nutrisi sesuai arahan' },
-    ],
-  },
+const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+const PHASES = [
+  { key: 'sebelum', title: 'Sebelum kunjungan', icon: Users },
+  { key: 'saat', title: 'Saat kunjungan', icon: ClipboardCheck },
+  { key: 'sesudah', title: 'Sesudah kunjungan', icon: Shield },
 ];
 
-const STORAGE_KEY = 'posyanduku_checklist_progress';
+function formatDate(value) {
+  if (!value) return '';
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  return year && month && day ? `${day} ${MONTH_NAMES[month - 1]} ${year}` : '';
+}
 
-export default function PanduanKunjungan() {
-  const [selectedPurposeId, setSelectedPurposeId] = useState('penimbangan');
-  const [checkedMap, setCheckedMap] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+function formatTimeRange(schedule) {
+  const range = [schedule?.start_time, schedule?.end_time]
+    .filter(Boolean)
+    .map((time) => String(time).slice(0, 5))
+    .join(' – ');
+  return range ? `${range} WIB` : 'Waktu belum ditentukan';
+}
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedMap));
-    } catch {
-      // Abaikan jika storage penuh/diblokir
-    }
-  }, [checkedMap]);
+export default function PanduanKunjungan({
+  children = [],
+  selectedChildId = null,
+  upcomingSchedules = [],
+  selectedSchedule = null,
+  groupedGuide = {},
+  progress = { completed: 0, total: 0 },
+  followUps = [],
+}) {
+  const selectedChild = children.find((child) => child.id === selectedChildId) ?? null;
+  const isComplete = progress.total > 0 && progress.completed === progress.total;
 
-  const activePurpose =
-    VISIT_PURPOSES.find((item) => item.id === selectedPurposeId) || VISIT_PURPOSES[0];
-
-  const activeCheckedIds = checkedMap[activePurpose.id] || [];
-  const totalSteps = activePurpose.checklist.length;
-  const completedSteps = activeCheckedIds.length;
-
-  const toggleStep = (stepId) => {
-    setCheckedMap((prev) => {
-      const currentList = prev[activePurpose.id] || [];
-      const exists = currentList.includes(stepId);
-      const updatedList = exists
-        ? currentList.filter((id) => id !== stepId)
-        : [...currentList, stepId];
-
-      return {
-        ...prev,
-        [activePurpose.id]: updatedList,
-      };
+  const reloadGuide = (params) => {
+    router.get(route('ortu.visit-guide.index'), params, {
+      preserveState: true,
+      preserveScroll: true,
     });
+  };
+
+  const handleSelectChild = (childId) => {
+    reloadGuide({ child_id: childId });
+  };
+
+  const handleSelectSchedule = (scheduleId) => {
+    reloadGuide({ child_id: selectedChildId, schedule_id: scheduleId });
+  };
+
+  const handleToggleStep = (templateId, nextChecked) => {
+    if (!selectedChildId) return;
+
+    router.post(
+      route('ortu.checklist.toggle'),
+      {
+        child_id: selectedChildId,
+        posyandu_schedule_id: selectedSchedule?.id ?? null,
+        checklist_template_id: templateId,
+        is_completed: nextChecked,
+      },
+      { preserveScroll: true, preserveState: true },
+    );
   };
 
   return (
@@ -118,109 +81,176 @@ export default function PanduanKunjungan() {
               Checklist Kesiapan
             </h1>
 
-            {/* Sub-bagian 1: Pilih Tujuan Kunjungan */}
-            <h2 className="text-base sm:text-[18px] font-bold text-[#1E293B] mt-5">
-              Pilih tujuan kunjungan
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-3.5">
-              {VISIT_PURPOSES.map((purpose) => {
-                const Icon = purpose.icon;
-                const isSelected = purpose.id === selectedPurposeId;
-
-                return (
-                  <button
-                    key={purpose.id}
-                    type="button"
-                    onClick={() => setSelectedPurposeId(purpose.id)}
-                    className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between min-h-[118px] ${
-                      isSelected
-                        ? 'border-[#F39C4F] bg-[#FFF9F2] ring-1 ring-[#F39C4F]'
-                        : 'border-slate-200/90 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 transition-colors ${
-                        isSelected
-                          ? 'bg-[#F39C4F] text-white'
-                          : 'bg-[#E6EFF8] text-[#2E5780]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-xs font-bold text-[#1D3B58] leading-snug">
-                        {purpose.title}
-                      </h3>
-                      {purpose.description && (
-                        <p className="text-[10.5px] leading-relaxed text-slate-500 mt-1">
-                          {purpose.description}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Sub-bagian 2: Kesiapan Kunjungan & Progres */}
-            <h2 className="text-base sm:text-[18px] font-bold text-[#1E293B] mt-6">
-              Kesiapan kunjungan
-            </h2>
-
-            <div className="mt-2.5 flex items-center justify-between gap-3">
-              <span className="inline-block bg-[#BBDDF7] text-[#1D3B58] text-xs font-semibold px-3.5 py-1 rounded-full">
-                {completedSteps} / {totalSteps} selesai
-              </span>
-
-              {completedSteps === totalSteps && (
+            {children.length === 0 ? (
+              <div className="mt-6 rounded-2xl bg-[#F7F5F0] p-5 text-sm text-[#1D3B58]">
+                <p>Belum ada profil anak. Tambahkan profil anak untuk mulai menyiapkan kunjungan posyandu.</p>
                 <Link
-                  href="/ortu/buku-kia"
-                  className="text-xs font-bold text-[#2E5780] hover:underline"
+                  href={route('ortu.children.create')}
+                  className="mt-3 inline-block font-bold text-[#2E5780] hover:underline"
                 >
-                  Lihat Buku KIA Pendamping →
+                  Tambah profil anak →
                 </Link>
-              )}
-            </div>
+              </div>
+            ) : (
+              <>
+                {/* Pilih anak (hanya jika lebih dari satu) */}
+                {children.length > 1 && (
+                  <>
+                    <h2 className="text-base sm:text-[18px] font-bold text-[#1E293B] mt-5">
+                      Pilih anak
+                    </h2>
+                    <div className="flex flex-wrap gap-2.5 mt-3">
+                      {children.map((child) => {
+                        const isSelected = child.id === selectedChildId;
 
-            {/* Daftar Langkah Checklist Interaktif */}
-            <ul className="mt-4 space-y-3">
-              {activePurpose.checklist.map((step) => {
-                const isChecked = activeCheckedIds.includes(step.id);
+                        return (
+                          <button
+                            key={child.id}
+                            type="button"
+                            onClick={() => handleSelectChild(child.id)}
+                            className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#2E5780] text-white'
+                                : 'bg-[#E6EFF8] text-[#2E5780] hover:bg-[#d8e7f4]'
+                            }`}
+                          >
+                            {child.nickname || child.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
 
-                return (
-                  <li key={step.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleStep(step.id)}
-                      className="w-full text-left bg-[#F7F5F0] hover:bg-[#F1EEE7] rounded-xl px-4 py-3.5 flex items-center gap-3.5 transition-colors cursor-pointer"
+                {/* Pilih jadwal kunjungan */}
+                <h2 className="text-base sm:text-[18px] font-bold text-[#1E293B] mt-5">
+                  Pilih jadwal kunjungan
+                </h2>
+
+                {upcomingSchedules.length === 0 ? (
+                  <p className="mt-3 text-sm text-slate-500">
+                    Belum ada jadwal posyandu mendatang
+                    {selectedChild && !selectedChild.posyandu ? ' — profil anak belum terhubung ke posyandu.' : '.'}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-3.5">
+                    {upcomingSchedules.map((schedule) => {
+                      const isSelected = schedule.id === selectedSchedule?.id;
+
+                      return (
+                        <button
+                          key={schedule.id}
+                          type="button"
+                          onClick={() => handleSelectSchedule(schedule.id)}
+                          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between min-h-[96px] ${
+                            isSelected
+                              ? 'border-[#F39C4F] bg-[#FFF9F2] ring-1 ring-[#F39C4F]'
+                              : 'border-slate-200/90 bg-white hover:border-slate-300'
+                          }`}
+                        >
+                          <h3 className="text-xs font-bold text-[#1D3B58] leading-snug">
+                            {schedule.title}
+                          </h3>
+                          <p className="text-[10.5px] leading-relaxed text-slate-500 mt-1">
+                            {formatDate(schedule.scheduled_date)}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Kesiapan Kunjungan & Progres */}
+                <h2 className="text-base sm:text-[18px] font-bold text-[#1E293B] mt-6">
+                  Kesiapan kunjungan
+                </h2>
+
+                <div className="mt-2.5 flex items-center justify-between gap-3">
+                  <span className="inline-block bg-[#BBDDF7] text-[#1D3B58] text-xs font-semibold px-3.5 py-1 rounded-full">
+                    {progress.completed} / {progress.total} selesai
+                  </span>
+
+                  {isComplete && (
+                    <Link
+                      href={route('ortu.buku-kia.show')}
+                      className="text-xs font-bold text-[#2E5780] hover:underline"
                     >
-                      {/* Indikator Lingkaran */}
-                      <span
-                        className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors ${
-                          isChecked
-                            ? 'bg-[#2E5780] border-[#2E5780] text-white'
-                            : 'border-[#2E5780] bg-transparent'
-                        }`}
-                      >
-                        {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                      </span>
+                      Lihat Buku KIA Pendamping →
+                    </Link>
+                  )}
+                </div>
 
-                      <span
-                        className={`text-xs sm:text-[13px] transition-colors ${
-                          isChecked
-                            ? 'text-[#1D3B58]/70 line-through font-medium'
-                            : 'text-[#1E293B] font-medium'
-                        }`}
-                      >
-                        {step.label}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                {/* Daftar Langkah Checklist per Fase */}
+                {PHASES.map((phase) => {
+                  const steps = groupedGuide[phase.key] ?? [];
+                  if (steps.length === 0) return null;
+                  const PhaseIcon = phase.icon;
+
+                  return (
+                    <div key={phase.key} className="mt-5">
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-[#1D3B58]">
+                        <PhaseIcon className="w-4 h-4 text-[#F39C4F]" />
+                        {phase.title}
+                      </h3>
+
+                      <ul className="mt-3 space-y-3">
+                        {steps.map((step) => (
+                          <li key={step.id}>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStep(step.id, !step.is_completed)}
+                              className="w-full text-left bg-[#F7F5F0] hover:bg-[#F1EEE7] rounded-xl px-4 py-3.5 flex items-center gap-3.5 transition-colors cursor-pointer"
+                            >
+                              <span
+                                className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors ${
+                                  step.is_completed
+                                    ? 'bg-[#2E5780] border-[#2E5780] text-white'
+                                    : 'border-[#2E5780] bg-transparent'
+                                }`}
+                              >
+                                {step.is_completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                              </span>
+
+                              <span
+                                className={`text-xs sm:text-[13px] transition-colors ${
+                                  step.is_completed
+                                    ? 'text-[#1D3B58]/70 line-through font-medium'
+                                    : 'text-[#1E293B] font-medium'
+                                }`}
+                              >
+                                {step.title}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+
+                {/* Tindak lanjut terbuka dari kader */}
+                {followUps.length > 0 && (
+                  <div className="mt-7">
+                    <h2 className="text-base sm:text-[18px] font-bold text-[#1E293B]">
+                      Tindak lanjut dari kader
+                    </h2>
+                    <ul className="mt-3 space-y-3">
+                      {followUps.map((followUp) => (
+                        <li key={followUp.id} className="rounded-xl bg-[#FFF9F2] px-4 py-3.5 text-xs sm:text-[13px] text-[#1E293B]">
+                          <p className="font-semibold">
+                            {formatDate(followUp.visited_at)}
+                            {followUp.kader?.name ? ` · ${followUp.kader.name}` : ''}
+                          </p>
+                          <p className="mt-1 text-slate-600">
+                            {followUp.follow_up_notes || 'Catatan tindak lanjut belum diisi.'}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
           </section>
 
           {/* Kolom Kanan: Kartu Ringkasan Kegiatan Posyandu */}
@@ -229,24 +259,40 @@ export default function PanduanKunjungan() {
               Kegiatan
             </h2>
 
-            <p className="text-lg sm:text-[21px] font-bold text-[#F3831E] mt-3">
-              {activePurpose.kegiatan.tanggal}
-            </p>
+            {selectedSchedule ? (
+              <>
+                <p className="text-lg sm:text-[21px] font-bold text-[#F3831E] mt-3">
+                  {formatDate(selectedSchedule.scheduled_date)}
+                </p>
 
-            <h3 className="text-lg sm:text-[20px] font-bold text-[#2E5780] leading-snug mt-3">
-              {activePurpose.kegiatan.judul}
-            </h3>
+                <h3 className="text-lg sm:text-[20px] font-bold text-[#2E5780] leading-snug mt-3">
+                  {selectedSchedule.title}
+                </h3>
 
-            <p className="text-base sm:text-[18px] font-bold italic text-[#2E5780] mt-3.5">
-              {activePurpose.kegiatan.waktu}
-            </p>
+                <p className="text-base sm:text-[18px] font-bold italic text-[#2E5780] mt-3.5">
+                  {formatTimeRange(selectedSchedule)}
+                </p>
 
-            <p className="text-xs sm:text-[13px] font-medium text-[#2E5780] mt-3">
-              {activePurpose.kegiatan.lokasi}
-            </p>
+                <p className="text-xs sm:text-[13px] font-medium text-[#2E5780] mt-3">
+                  {selectedSchedule.location}
+                </p>
+
+                {Array.isArray(selectedSchedule.required_items) && selectedSchedule.required_items.length > 0 && (
+                  <ul className="mt-3 list-disc pl-4 text-xs text-slate-600 space-y-1">
+                    {selectedSchedule.required_items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-slate-500 mt-3">
+                Belum ada kegiatan posyandu yang dijadwalkan.
+              </p>
+            )}
 
             <Link
-              href="/ortu/jadwal-posyandu"
+              href={route('ortu.schedules.index')}
               className="mt-5 w-full block text-center bg-[#F3831E] hover:bg-[#e07414] text-white text-xs sm:text-[13px] font-semibold py-2.5 px-6 rounded-full transition-colors"
             >
               Lihat jadwal lengkap

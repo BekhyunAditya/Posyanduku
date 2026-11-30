@@ -1,16 +1,7 @@
 ﻿import React, { useState, useEffect, useRef } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import SidebarAdmin from '../../Components/layout/SidebarAdmin';
-
-export const SYSTEM_SETTINGS_STORAGE_KEY = 'posyanduku_admin_system_settings';
-
-const DEFAULT_SETTINGS = {
-    kanalPengingat: 'Notifikasi di dalam website · aktif',
-    zonaWaktu: 'Asia/Jakarta · WIB',
-    undanganKader: 'Hanya dari administrator',
-    aksesCatatan: 'Orang tua terkait & petugas berwenang',
-};
 
 const REFERENCE_ROWS = [
     {
@@ -32,30 +23,23 @@ const REFERENCE_ROWS = [
 
 const MONTH_OPTIONS = ['November 2026', 'Oktober 2026', 'September 2026'];
 
-const PengaturanSistem = () => {
+const buildInitialValues = (settings) =>
+    Object.fromEntries(settings.map((setting) => [setting.key, setting.value ?? '']));
+
+const isBooleanTrue = (value) => ['true', '1', 'on', 'yes'].includes(String(value).toLowerCase());
+
+const PengaturanSistem = ({ settings = [] }) => {
+    const { flash } = usePage().props;
     const [selectedMonth, setSelectedMonth] = useState('November 2026');
     const [dropdownOpen, setDropdownOpen] = useState(false);
-    const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+    const [values, setValues] = useState(() => buildInitialValues(settings));
+    const [errors, setErrors] = useState({});
+    const [processing, setProcessing] = useState(false);
     const dropdownRef = useRef(null);
 
     useEffect(() => {
-        try {
-            const saved = localStorage.getItem(SYSTEM_SETTINGS_STORAGE_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (parsed && typeof parsed === 'object') {
-                    setSettings((prev) => ({ ...prev, ...parsed }));
-                }
-            } else {
-                localStorage.setItem(
-                    SYSTEM_SETTINGS_STORAGE_KEY,
-                    JSON.stringify(DEFAULT_SETTINGS)
-                );
-            }
-        } catch {
-            setSettings(DEFAULT_SETTINGS);
-        }
-    }, []);
+        setValues(buildInitialValues(settings));
+    }, [settings]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -67,25 +51,28 @@ const PengaturanSistem = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setSettings((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+    const handleChange = (key, value) => {
+        setValues((prev) => ({ ...prev, [key]: value }));
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        try {
-            localStorage.setItem(
-                SYSTEM_SETTINGS_STORAGE_KEY,
-                JSON.stringify(settings)
-            );
-        } catch {
-            // Abaikan error penyimpanan lokal jika dibatasi browser
-        }
-        router.visit('/admin/pengaturan/konfirmasi');
+        router.patch(
+            route('admin.settings.update'),
+            {
+                settings: settings.map((setting) => ({
+                    key: setting.key,
+                    value: values[setting.key] ?? '',
+                })),
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onError: (formErrors) => setErrors(formErrors),
+                onSuccess: () => setErrors({}),
+                onFinish: () => setProcessing(false),
+            }
+        );
     };
 
     return (
@@ -156,113 +143,83 @@ const PengaturanSistem = () => {
                             Notifikasi &amp; akses
                         </h2>
 
+                        {flash?.status && (
+                            <p role="status" className="mb-4 rounded-[14px] bg-[#E3EEF8] px-4 py-3 text-[13px] font-medium text-[#1D3B58]">
+                                {flash.status}
+                            </p>
+                        )}
+
                         <form onSubmit={handleSubmit} className="space-y-4">
-                            {/* Kanal pengingat MVP */}
-                            <div>
-                                <label
-                                    htmlFor="kanalPengingat"
-                                    className="block text-xs font-semibold text-[#1E293B] mb-2"
-                                >
-                                    Kanal pengingat MVP
-                                </label>
-                                <select
-                                    id="kanalPengingat"
-                                    name="kanalPengingat"
-                                    value={settings.kanalPengingat}
-                                    onChange={handleChange}
-                                    className="w-full appearance-none rounded-[14px] bg-[#F4F2EC] px-4 py-3 text-[13px] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B5D5F0] cursor-pointer"
-                                >
-                                    <option value="Notifikasi di dalam website · aktif">
-                                        Notifikasi di dalam website · aktif
-                                    </option>
-                                    <option value="Notifikasi di dalam website · nonaktif">
-                                        Notifikasi di dalam website · nonaktif
-                                    </option>
-                                </select>
-                            </div>
+                            {settings.length === 0 && (
+                                <p className="text-[13px] text-[#475569]">
+                                    Belum ada pengaturan yang tersedia.
+                                </p>
+                            )}
 
-                            {/* Zona waktu kegiatan */}
-                            <div>
-                                <label
-                                    htmlFor="zonaWaktu"
-                                    className="block text-xs font-semibold text-[#1E293B] mb-2"
-                                >
-                                    Zona waktu kegiatan
-                                </label>
-                                <select
-                                    id="zonaWaktu"
-                                    name="zonaWaktu"
-                                    value={settings.zonaWaktu}
-                                    onChange={handleChange}
-                                    className="w-full appearance-none rounded-[14px] bg-[#F4F2EC] px-4 py-3 text-[13px] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B5D5F0] cursor-pointer"
-                                >
-                                    <option value="Asia/Jakarta · WIB">
-                                        Asia/Jakarta · WIB
-                                    </option>
-                                    <option value="Asia/Makassar · WITA">
-                                        Asia/Makassar · WITA
-                                    </option>
-                                    <option value="Asia/Jayapura · WIT">
-                                        Asia/Jayapura · WIT
-                                    </option>
-                                </select>
-                            </div>
+                            {settings.map((setting) => {
+                                const fieldId = `setting-${setting.key}`;
+                                const fieldClass =
+                                    'w-full rounded-[14px] bg-[#F4F2EC] px-4 py-3 text-[13px] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B5D5F0]';
+                                const value = values[setting.key] ?? '';
+                                const fieldError = Object.entries(errors).find(([name]) =>
+                                    name.includes(`.${settings.indexOf(setting)}.`)
+                                )?.[1];
 
-                            {/* Undangan kader */}
-                            <div>
-                                <label
-                                    htmlFor="undanganKader"
-                                    className="block text-xs font-semibold text-[#1E293B] mb-2"
-                                >
-                                    Undangan kader
-                                </label>
-                                <select
-                                    id="undanganKader"
-                                    name="undanganKader"
-                                    value={settings.undanganKader}
-                                    onChange={handleChange}
-                                    className="w-full appearance-none rounded-[14px] bg-[#F4F2EC] px-4 py-3 text-[13px] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B5D5F0] cursor-pointer"
-                                >
-                                    <option value="Hanya dari administrator">
-                                        Hanya dari administrator
-                                    </option>
-                                    <option value="Administrator & koordinator wilayah">
-                                        Administrator &amp; koordinator wilayah
-                                    </option>
-                                </select>
-                            </div>
+                                return (
+                                    <div key={setting.key}>
+                                        <label
+                                            htmlFor={fieldId}
+                                            className="block text-xs font-semibold text-[#1E293B] mb-2"
+                                        >
+                                            {setting.label || setting.key}
+                                        </label>
 
-                            {/* Akses catatan kesehatan */}
-                            <div>
-                                <label
-                                    htmlFor="aksesCatatan"
-                                    className="block text-xs font-semibold text-[#1E293B] mb-2"
-                                >
-                                    Akses catatan kesehatan
-                                </label>
-                                <select
-                                    id="aksesCatatan"
-                                    name="aksesCatatan"
-                                    value={settings.aksesCatatan}
-                                    onChange={handleChange}
-                                    className="w-full appearance-none rounded-[14px] bg-[#F4F2EC] px-4 py-3 text-[13px] text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B5D5F0] cursor-pointer"
-                                >
-                                    <option value="Orang tua terkait & petugas berwenang">
-                                        Orang tua terkait &amp; petugas berwenang
-                                    </option>
-                                    <option value="Hanya tenaga kesehatan & orang tua terkait">
-                                        Hanya tenaga kesehatan &amp; orang tua terkait
-                                    </option>
-                                </select>
-                            </div>
+                                        {setting.type === 'boolean' ? (
+                                            <select
+                                                id={fieldId}
+                                                value={isBooleanTrue(value) ? 'true' : 'false'}
+                                                onChange={(e) => handleChange(setting.key, e.target.value)}
+                                                className={`${fieldClass} appearance-none cursor-pointer`}
+                                            >
+                                                <option value="true">Aktif</option>
+                                                <option value="false">Nonaktif</option>
+                                            </select>
+                                        ) : String(value).length > 80 ? (
+                                            <textarea
+                                                id={fieldId}
+                                                rows={3}
+                                                value={value}
+                                                onChange={(e) => handleChange(setting.key, e.target.value)}
+                                                className={fieldClass}
+                                            />
+                                        ) : (
+                                            <input
+                                                id={fieldId}
+                                                type={setting.type === 'integer' ? 'number' : 'text'}
+                                                value={value}
+                                                onChange={(e) => handleChange(setting.key, e.target.value)}
+                                                className={fieldClass}
+                                            />
+                                        )}
+
+                                        {setting.description && (
+                                            <p className="mt-1.5 text-[11px] text-[#64748B]">{setting.description}</p>
+                                        )}
+                                        {fieldError && (
+                                            <p className="mt-1.5 text-[11px] text-red-600">{fieldError}</p>
+                                        )}
+                                    </div>
+                                );
+                            })}
 
                             {/* Tombol Simpan Pengaturan */}
                             <div className="pt-2">
                                 <button
                                     type="submit"
-                                    className="inline-flex items-center justify-center px-10 py-3 rounded-full bg-[#2E5780] hover:bg-[#234466] text-white text-[12px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                                    disabled={processing || settings.length === 0}
+                                    className="inline-flex items-center justify-center px-10 py-3 rounded-full bg-[#2E5780] hover:bg-[#234466] disabled:opacity-60 text-white text-[12px] font-semibold transition-colors cursor-pointer shadow-2xs"
                                 >
-                                    Simpan pengaturan
+                                    {processing ? 'Menyimpan…' : 'Simpan pengaturan'}
                                 </button>
                             </div>
                         </form>
