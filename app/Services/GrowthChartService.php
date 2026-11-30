@@ -66,6 +66,7 @@ class GrowthChartService
             'age_months' => $measurement->age_months,
             'weight_kg' => (float) $measurement->weight_kg,
             'height_cm' => (float) $measurement->height_cm,
+            'measurement_position' => $measurement->measurement_position,
             'head_circumference_cm' => $measurement->head_circumference_cm !== null
                 ? (float) $measurement->head_circumference_cm
                 : null,

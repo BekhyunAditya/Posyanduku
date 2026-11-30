@@ -36,6 +36,7 @@ it('renders child growth chart points, gender-matched WHO curves, and non-diagno
         'age_months' => 12,
         'weight_kg' => 8.80,
         'height_cm' => 73.8,
+        'measurement_position' => 'berbaring',
         'weight_delta_kg' => 0.00,
         'height_delta_cm' => 0.8,
     ]);
@@ -48,6 +49,7 @@ it('renders child growth chart points, gender-matched WHO curves, and non-diagno
             ->where('selectedChildId', $child->id)
             ->has('growth.points', 2)
             ->has('growth.history', 2)
+            ->where('growth.history.0.measurement_position', 'berbaring')
             ->has('growth.who_curves.weight_for_age', 18)
             ->has('growth.who_curves.height_for_age', 18)
             ->where('growth.who_curves.weight_for_age.0.median', 3.2)

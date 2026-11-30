@@ -41,6 +41,12 @@ it('returns up to three latest unread notifications for the authenticated parent
         ->assertJsonPath('notifications.0.url', '/ortu/jadwal-posyandu')
         ->assertJsonPath('notifications.0.category', 'posyandu')
         ->assertJsonPath('notifications.2.id', $expectedIds[2]);
+
+    $this->actingAs($parent)
+        ->getJson(route('notifications.unread', ['limit' => 10]))
+        ->assertOk()
+        ->assertJsonCount(4, 'notifications')
+        ->assertJsonPath('unread_count', 4);
 });
 
 it('returns an empty notification result when in-app notifications are disabled', function () {

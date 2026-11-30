@@ -54,7 +54,9 @@ class ChildController extends Controller
         $child = $request->user()->children()->create([
             'posyandu_id' => $posyanduId,
             'name' => $validated['name'],
-            'nickname' => $validated['nickname'] ?: explode(' ', trim($validated['name']))[0],
+            'nickname' => ! empty($validated['nickname'])
+                ? trim((string) $validated['nickname'])
+                : explode(' ', trim($validated['name']))[0],
             'nik' => $validated['nik'] ?? null,
             'birth_date' => $validated['birth_date'],
             'gender' => $validated['gender'],
@@ -103,7 +105,9 @@ class ChildController extends Controller
         $childData = [
             'posyandu_id' => $posyanduId,
             'name' => $validated['name'],
-            'nickname' => $validated['nickname'] ?: explode(' ', trim($validated['name']))[0],
+            'nickname' => ! empty($validated['nickname'])
+                ? trim((string) $validated['nickname'])
+                : explode(' ', trim($validated['name']))[0],
             'birth_date' => $validated['birth_date'],
             'gender' => $validated['gender'],
         ];
