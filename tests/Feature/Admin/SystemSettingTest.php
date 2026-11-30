@@ -1,9 +1,49 @@
 <?php
 
+use App\Models\Child;
+use App\Models\ImmunizationSchedule;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Models\WhoGrowthStandard;
 use Database\Seeders\SystemSettingSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
+
+it('shows available health references and the number of recorded audit events', function () {
+    WhoGrowthStandard::factory()->count(3)->create();
+    ImmunizationSchedule::factory()->count(2)->create();
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin);
+    Child::factory()->create();
+
+    $this->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/PengaturanSistem')
+            ->has('referenceRows', 3)
+            ->where('referenceRows.0.key', 'who')
+            ->where('referenceRows.0.status', 'Tersedia (3 data referensi)')
+            ->where('referenceRows.1.key', 'kemenkes')
+            ->where('referenceRows.1.status', 'Tersedia (2 jadwal)')
+            ->where('referenceRows.2.key', 'audit_log')
+            ->where('referenceRows.2.status', 'Aktif (1 catatan)')
+        );
+});
+
+it('shows missing health reference data while audit logging is active with no records', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/PengaturanSistem')
+            ->has('referenceRows', 3)
+            ->where('referenceRows.0.status', 'Belum ada data referensi')
+            ->where('referenceRows.1.status', 'Belum ada jadwal imunisasi')
+            ->where('referenceRows.2.status', 'Aktif (0 catatan)')
+        );
+});
 
 it('allows admin to view and update system settings', function () {
     $this->seed(SystemSettingSeeder::class);

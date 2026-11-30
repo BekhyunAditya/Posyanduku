@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Child;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,7 +36,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $user,
+                'user' => fn (): ?User => $user?->isKader()
+                    ? $user->loadMissing('posyandu:id,name')
+                    : $user,
             ],
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),
