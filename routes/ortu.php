@@ -9,6 +9,7 @@ use App\Http\Controllers\Ortu\ImmunizationController;
 use App\Http\Controllers\Ortu\NotificationController;
 use App\Http\Controllers\Ortu\ScheduleController;
 use App\Http\Controllers\Ortu\VisitGuideController;
+use App\Http\Controllers\Public\EducationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'role:orang_tua'])
@@ -60,4 +61,6 @@ Route::middleware(['auth', 'role:orang_tua'])
 
         // Jadwal & Riwayat Imunisasi (#18)
         Route::get('/imunisasi', [ImmunizationController::class, 'index'])->name('immunizations.index');
+        Route::get('/edukasi', [EducationController::class, 'index'])->name('education.index');
+        Route::get('/edukasi/{slug}', [EducationController::class, 'show'])->name('education.show');
     });

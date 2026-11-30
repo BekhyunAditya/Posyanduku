@@ -1,5 +1,6 @@
-import { Link, router } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import Navbar from "@/Components/layout/Navbar";
+import NavbarOrtu from "@/Components/layout/NavbarOrtu";
 import fallbackImage from "@/Assets/images/ibu-anak-login.png";
 
 const ALL_TOPICS = "Semua Topik";
@@ -9,11 +10,15 @@ export default function DetailEdukasi({
     relatedArticles = [],
     categories = [],
 }) {
+    const { auth } = usePage().props;
+    const isParent = auth?.user?.role === "orang_tua";
+    const basePath = isParent ? "/ortu/edukasi" : "/edukasi";
+
     const handleCategoryClick = (category) => {
         router.visit(
             category.slug === ALL_TOPICS
-                ? "/edukasi"
-                : `/edukasi?topik=${encodeURIComponent(category.slug)}`,
+                ? basePath
+                : `${basePath}?topik=${encodeURIComponent(category.slug)}`,
         );
     };
 
@@ -23,7 +28,7 @@ export default function DetailEdukasi({
 
     return (
         <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
-            <Navbar />
+            {isParent ? <NavbarOrtu /> : <Navbar />}
 
             <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
                 <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
@@ -85,7 +90,7 @@ export default function DetailEdukasi({
                                 Waktu baca: {article.reading_time_minutes} menit
                             </p>
                             <Link
-                                href="/edukasi"
+                                href={basePath}
                                 className="mt-8 inline-flex items-center justify-center bg-[#2E5780] hover:bg-[#234466] text-white text-xs sm:text-[13px] font-semibold px-10 py-2.5 rounded-full transition-colors"
                             >
                                 Kembali
@@ -120,7 +125,7 @@ export default function DetailEdukasi({
                                         </p>
                                     )}
                                     <Link
-                                        href={`/edukasi/${relatedArticle.slug}`}
+                                        href={`${basePath}/${relatedArticle.slug}`}
                                         className="mt-4 inline-flex text-xs font-semibold text-[#2E5780] hover:underline"
                                     >
                                         Baca artikel →

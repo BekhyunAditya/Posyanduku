@@ -1,5 +1,6 @@
-import { Link, router } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import Navbar from "@/Components/layout/Navbar";
+import NavbarOrtu from "@/Components/layout/NavbarOrtu";
 import fallbackImage from "@/Assets/images/ibu-dan-anak.png";
 
 const ALL_TOPICS = "Semua Topik";
@@ -10,6 +11,10 @@ export default function EdukasiArtikel({
     categories = [],
     filters = {},
 }) {
+    const { auth } = usePage().props;
+    const isParent = auth?.user?.role === "orang_tua";
+    const basePath = isParent ? "/ortu/edukasi" : "/edukasi";
+
     const selectedTopic = filters.topik || ALL_TOPICS;
     const visibleFeaturedArticle =
         selectedTopic === ALL_TOPICS ? featuredArticle : null;
@@ -19,7 +24,7 @@ export default function EdukasiArtikel({
 
     const handleSelectTopic = (topic) => {
         router.get(
-            "/edukasi",
+            basePath,
             topic === ALL_TOPICS ? {} : { topik: topic },
             { preserveScroll: true },
         );
@@ -38,7 +43,7 @@ export default function EdukasiArtikel({
 
     return (
         <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
-            <Navbar />
+            {isParent ? <NavbarOrtu /> : <Navbar />}
 
             <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
                 <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
@@ -94,7 +99,7 @@ export default function EdukasiArtikel({
                             </p>
                             <div className="mt-6">
                                 <Link
-                                    href={`/edukasi/${visibleFeaturedArticle.slug}`}
+                                    href={`${basePath}/${visibleFeaturedArticle.slug}`}
                                     className="inline-flex items-center justify-center bg-[#2E5780] hover:bg-[#234466] text-white text-xs sm:text-[13px] font-semibold px-7 py-2.5 rounded-full transition-colors"
                                 >
                                     Baca artikel →
@@ -133,7 +138,7 @@ export default function EdukasiArtikel({
 
                                     <div className="mt-4">
                                         <Link
-                                            href={`/edukasi/${article.slug}`}
+                                            href={`${basePath}/${article.slug}`}
                                             className="inline-flex items-center justify-center bg-[#2E5780] hover:bg-[#234466] text-white text-xs font-semibold px-6 py-2 rounded-full transition-colors"
                                         >
                                             Baca artikel →
