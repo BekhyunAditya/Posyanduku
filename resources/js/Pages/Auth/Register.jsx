@@ -39,7 +39,7 @@ export default function Register() {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col pb-12">
             <Head title="Daftar" />
 
             {/* Floating Navbar — disamakan lebar container-nya (max-w-[1224px]) dengan LandingPage.jsx */}
@@ -47,7 +47,7 @@ export default function Register() {
                 <Navbar />
             </div>
 
-            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
+            <main className="mx-auto mt-8 w-full max-w-6xl flex-1 px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                     <aside className="rounded-[24px] bg-[#2E5780] p-7 text-white shadow-[0_4px_24px_rgba(0,0,0,0.04)] sm:p-8 lg:col-span-5">
                         <p className="text-xs font-medium text-white/85">

@@ -140,9 +140,9 @@ const HasilKunjungan = ({ visits = {}, summary = {}, filters = {} }) => {
           <div className="mt-5 pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13.5px] font-semibold text-[#1E293B]">
             <p>Menampilkan {visits.from ?? 0}–{visits.to ?? 0} dari {visits.total ?? 0} data</p>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => changePage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 transition-colors cursor-pointer" aria-label="Halaman Sebelumnya"><ChevronLeft className="w-4 h-4 stroke-[2.5]" /></button>
+              <button type="button" onClick={() => changePage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer" aria-label="Halaman Sebelumnya"><ChevronLeft className="w-4 h-4 stroke-[2.5]" /></button>
               {pageNumbers.map((page, index) => page === '...' ? <span key={`ellipsis-${index}`} className="px-1.5 select-none">...</span> : <button key={page} type="button" onClick={() => changePage(page)} className={`w-7 h-7 rounded-full text-[13px] flex items-center justify-center transition-colors cursor-pointer ${currentPage === page ? 'bg-[#2E5780] text-white font-bold shadow-xs' : 'text-[#1E293B] font-semibold hover:bg-slate-100'}`}>{page}</button>)}
-              <button type="button" onClick={() => changePage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 transition-colors cursor-pointer" aria-label="Halaman Berikutnya"><ChevronRight className="w-4 h-4 stroke-[2.5]" /></button>
+              <button type="button" onClick={() => changePage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer" aria-label="Halaman Berikutnya"><ChevronRight className="w-4 h-4 stroke-[2.5]" /></button>
             </div>
           </div>
         </section>

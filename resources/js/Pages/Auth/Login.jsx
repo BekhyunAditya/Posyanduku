@@ -59,7 +59,7 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-12">
+        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-12 font-['Plus_Jakarta_Sans',sans-serif]">
             {/* Floating Navbar — disamakan lebar container-nya (max-w-[1224px]) dengan <main> */}
                         <div className="w-full [&>header>div]:max-w-[1224px] [&>div]:max-w-[1224px] [&_nav]:max-w-[1224px]">
                             <Navbar />

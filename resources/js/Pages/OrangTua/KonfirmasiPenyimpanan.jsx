@@ -1,4 +1,5 @@
-﻿import { Link } from '@inertiajs/react';
+﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
+import { Link } from '@inertiajs/react';
 import { Check, ChevronRight } from 'lucide-react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
@@ -35,19 +36,19 @@ export default function KonfirmasiPenyimpanan({ savedChild: savedChildProp, flas
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Label Atas */}
         <p className="text-xs font-semibold text-[#2E5780]">
           Profil anak
         </p>
 
         {/* Judul & Subjudul */}
-        <h1 className="text-2xl sm:text-[34px] font-bold text-[#2E5780] tracking-tight mt-1">
+        <h1 className="text-2xl sm:text-[34px] font-extrabold text-[#2E5780] tracking-tight mt-1">
           Profil berhasil disimpan
         </h1>
         <p className="text-xs sm:text-sm text-slate-700 mt-1.5">
@@ -129,6 +130,8 @@ export default function KonfirmasiPenyimpanan({ savedChild: savedChildProp, flas
 
         </div>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

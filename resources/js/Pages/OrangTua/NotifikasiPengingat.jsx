@@ -1,3 +1,4 @@
+import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Link, router } from '@inertiajs/react';
@@ -105,14 +106,14 @@ export default function NotifikasiPengingat() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Judul Halaman */}
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+        <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
           Notifikasi & Pengingat
         </h1>
 
@@ -252,6 +253,8 @@ export default function NotifikasiPengingat() {
 
         </div>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

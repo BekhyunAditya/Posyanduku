@@ -12,6 +12,8 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import SidebarKader from '@/Components/layout/SidebarKader';
+import { lineRevealPlugin, LINE_REVEAL_OPTIONS } from '@/utils/chartLineReveal';
+import { pointLabelPlugin } from '@/utils/chartPointLabels';
 
 ChartJS.register(
   CategoryScale,
@@ -90,21 +92,27 @@ const DashboardKader = ({
       {
         label: 'Jumlah Kunjungan Balita',
         data: currentChart.values,
-        borderColor: '#2E5780',
-        backgroundColor: '#2E5780',
-        pointBackgroundColor: '#2E5780',
-        pointBorderColor: '#2E5780',
+        showPointLabels: true,
+        formatPointLabel: (value) => `${value} balita`,
+        borderColor: '#F3831E',
+        backgroundColor: '#F3831E',
+        pointBackgroundColor: '#F3831E',
+        pointBorderColor: '#F3831E',
         pointRadius: 4.5,
         pointHoverRadius: 6,
-        borderWidth: 2,
+        borderWidth: 2.5,
         tension: 0,
       },
     ],
   };
 
   const chartOptions = {
+    ...LINE_REVEAL_OPTIONS,
     responsive: true,
     maintainAspectRatio: false,
+    layout: {
+      padding: { top: 18, right: 6 },
+    },
     plugins: {
       legend: {
         display: false,
@@ -202,7 +210,7 @@ const DashboardKader = ({
       <SidebarKader />
 
       {/* Konten Utama Kanan */}
-      <main className="flex-1 px-5 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1200px]">
+      <main className="flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 max-w-[1280px]">
         {/* Breadcrumb */}
         <p className="text-[12.5px] font-medium text-[#334155]">
           Kader/Ringkasan
@@ -286,10 +294,16 @@ const DashboardKader = ({
         <section className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Grafik Tren Kunjungan Balita */}
           <div className="lg:col-span-8 bg-white rounded-[24px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <h2 className="text-[17px] sm:text-[18px] font-bold text-[#1D3B58]">
-                Tren Kunjungan Balita
-              </h2>
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+              <div>
+                <h2 className="text-[17px] sm:text-[18px] font-bold text-[#1D3B58]">
+                  Tren Kunjungan Balita
+                </h2>
+                <div className="flex items-center gap-2 mt-1.5 text-[12px] sm:text-[12.5px] font-medium text-[#475569]">
+                  <span className="w-2 h-2 rounded-full bg-[#F3831E]" aria-hidden="true" />
+                  <span>Jumlah balita hadir ke posyandu</span>
+                </div>
+              </div>
 
               {/* Filter Periode Grafik */}
               <div className="flex items-center gap-2">
@@ -314,7 +328,7 @@ const DashboardKader = ({
             </div>
 
             <div className="h-[195px] w-full">
-              <Line data={chartData} options={chartOptions} />
+              <Line data={chartData} options={chartOptions} plugins={[lineRevealPlugin, pointLabelPlugin]} />
             </div>
           </div>
 

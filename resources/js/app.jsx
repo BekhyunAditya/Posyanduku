@@ -4,7 +4,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import RequireAuth from './Components/common/RequireAuth';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'Posyanduku';
 
 // Artikel edukasi tetap publik meski komponennya berada di folder OrangTua.
 const PUBLIC_ORANG_TUA_PAGES = ['OrangTua/EdukasiArtikel', 'OrangTua/DetailEdukasi'];
@@ -52,7 +52,7 @@ const resolvePage = async (name) => {
 };
 
 createInertiaApp({
-    title: () => 'Posyanduku',
+    title: () => appName,
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.jsx`,

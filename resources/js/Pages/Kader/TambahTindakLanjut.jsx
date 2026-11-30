@@ -71,27 +71,27 @@ const TambahTindakLanjut = ({ children = [], schedules = [], kaderName = '' }) =
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label htmlFor="namaAnak" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Nama Anak</label>
-                  <select id="namaAnak" value={formData.childId} onChange={(event) => setFormData((previous) => ({ ...previous, childId: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]">
+                  <select id="namaAnak" value={formData.childId} onChange={(event) => setFormData((previous) => ({ ...previous, childId: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors">
                     <option value="">Pilih balita</option>
                     {children.map((child) => <option key={child.id} value={String(child.id)}>{child.name}</option>)}
                   </select>
                 </div>
                 <div>
                   <label htmlFor="kondisi" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Kondisi</label>
-                  <input id="kondisi" type="text" value={formData.kondisi} onChange={(event) => setFormData((previous) => ({ ...previous, kondisi: event.target.value }))} placeholder="Contoh: Berat badan belum naik" className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]" />
+                  <input id="kondisi" type="text" value={formData.kondisi} onChange={(event) => setFormData((previous) => ({ ...previous, kondisi: event.target.value }))} placeholder="Contoh: Berat badan belum naik" className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors" />
                 </div>
                 <div>
                   <label htmlFor="rencana" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Rencana tindak lanjut</label>
-                  <textarea id="rencana" rows={3} value={formData.rencana} onChange={(event) => setFormData((previous) => ({ ...previous, rencana: event.target.value }))} placeholder="Tuliskan rencana pendampingan..." className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14px] text-[#1E293B] resize-none" />
+                  <textarea id="rencana" rows={3} value={formData.rencana} onChange={(event) => setFormData((previous) => ({ ...previous, rencana: event.target.value }))} placeholder="Tuliskan rencana pendampingan..." className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 resize-none transition-colors" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="tanggal" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Tanggal kunjungan</label>
-                    <input id="tanggal" type="date" value={formData.tanggal} onChange={(event) => setFormData((previous) => ({ ...previous, tanggal: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]" />
+                    <input id="tanggal" type="date" value={formData.tanggal} onChange={(event) => setFormData((previous) => ({ ...previous, tanggal: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors" />
                   </div>
                   <div>
                     <label htmlFor="jadwal" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Jadwal Posyandu (opsional)</label>
-                    <select id="jadwal" value={formData.scheduleId} onChange={(event) => setFormData((previous) => ({ ...previous, scheduleId: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]">
+                    <select id="jadwal" value={formData.scheduleId} onChange={(event) => setFormData((previous) => ({ ...previous, scheduleId: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors">
                       <option value="">Tanpa jadwal</option>
                       {schedules.map((schedule) => <option key={schedule.id} value={String(schedule.id)}>{schedule.title} · {formatDate(schedule.scheduled_date)}</option>)}
                     </select>
@@ -99,7 +99,7 @@ const TambahTindakLanjut = ({ children = [], schedules = [], kaderName = '' }) =
                 </div>
                 <div>
                   <label htmlFor="statusKehadiran" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Status kehadiran</label>
-                  <select id="statusKehadiran" value={formData.attendanceStatus} onChange={(event) => setFormData((previous) => ({ ...previous, attendanceStatus: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]">
+                  <select id="statusKehadiran" value={formData.attendanceStatus} onChange={(event) => setFormData((previous) => ({ ...previous, attendanceStatus: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors">
                     <option value="hadir">Hadir</option>
                     <option value="izin">Izin</option>
                     <option value="tidak_hadir">Tidak hadir</option>
@@ -111,7 +111,7 @@ const TambahTindakLanjut = ({ children = [], schedules = [], kaderName = '' }) =
                 </div>
                 <div>
                   <label htmlFor="catatan" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Catatan kunjungan (opsional)</label>
-                  <textarea id="catatan" rows={3} value={formData.catatan} onChange={(event) => setFormData((previous) => ({ ...previous, catatan: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14px] text-[#1E293B] resize-none" />
+                  <textarea id="catatan" rows={3} value={formData.catatan} onChange={(event) => setFormData((previous) => ({ ...previous, catatan: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 resize-none transition-colors" />
                 </div>
                 <div className="pt-3">
                   <button type="submit" className="w-full sm:w-auto bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold py-3.5 px-8 rounded-full shadow-xs transition-colors duration-200 cursor-pointer">
@@ -125,9 +125,9 @@ const TambahTindakLanjut = ({ children = [], schedules = [], kaderName = '' }) =
           <div className="mt-3">
             <h1 className="text-[30px] sm:text-[36px] font-extrabold text-[#1D3B58] tracking-tight leading-tight">Tindak lanjut berhasil dicatat.</h1>
             <div className="mt-6">
-              <Link href="/kader/tindak-lanjut" className="bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 shadow-sm transition-all duration-200">
+              <Link href="/kader/tindak-lanjut" className="bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 shadow-sm transition-all duration-200 cursor-pointer group">
                 <span>Lihat tindak lanjut</span>
-                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                <ArrowRight className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>

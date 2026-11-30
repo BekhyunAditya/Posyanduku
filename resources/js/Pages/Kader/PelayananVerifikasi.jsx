@@ -125,16 +125,16 @@ const PelayananVerifikasi = ({ visits = {}, children = [] }) => {
               <div className="mt-5 pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13.5px] font-semibold text-[#1E293B]">
                 <p>Menampilkan {visits.from ?? 0}–{visits.to ?? 0} dari {visits.total ?? 0} riwayat</p>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => changePage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 transition-colors cursor-pointer" aria-label="Halaman Sebelumnya">
-                    <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+                  <button type="button" onClick={() => changePage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer" aria-label="Halaman Sebelumnya">
+                    <ChevronLeft className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                   {pageNumbers.map((page) => (
                     <button key={page} type="button" onClick={() => changePage(page)} className={`w-7 h-7 rounded-full text-[13px] flex items-center justify-center transition-colors cursor-pointer ${currentPage === page ? 'bg-[#2E5780] text-white font-bold shadow-xs' : 'text-[#1E293B] font-semibold hover:bg-slate-100'}`}>
                       {page}
                     </button>
                   ))}
-                  <button type="button" onClick={() => changePage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 transition-colors cursor-pointer" aria-label="Halaman Berikutnya">
-                    <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                  <button type="button" onClick={() => changePage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-full text-[#1E293B] hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer" aria-label="Halaman Berikutnya">
+                    <ChevronRight className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                 </div>
               </div>
@@ -149,11 +149,11 @@ const PelayananVerifikasi = ({ visits = {}, children = [] }) => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="tanggalPelayanan" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Tanggal</label>
-                    <input id="tanggalPelayanan" type="date" value={formData.tanggal} onChange={(event) => setFormData((previous) => ({ ...previous, tanggal: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]" />
+                    <input id="tanggalPelayanan" type="date" value={formData.tanggal} onChange={(event) => setFormData((previous) => ({ ...previous, tanggal: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors" />
                   </div>
                   <div>
                     <label htmlFor="jenisPelayanan" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Jenis pelayanan</label>
-                    <select id="jenisPelayanan" value={formData.jenisPelayanan} onChange={(event) => setFormData((previous) => ({ ...previous, jenisPelayanan: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]">
+                    <select id="jenisPelayanan" value={formData.jenisPelayanan} onChange={(event) => setFormData((previous) => ({ ...previous, jenisPelayanan: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors">
                       <option value="penimbangan">Penimbangan</option>
                       <option value="imunisasi">Imunisasi</option>
                       <option value="pemeriksaan">Pemeriksaan</option>
@@ -163,7 +163,7 @@ const PelayananVerifikasi = ({ visits = {}, children = [] }) => {
                 </div>
                 <div>
                   <label htmlFor="namaAnakPelayanan" className="block text-[13.5px] font-bold text-[#1D3B58] mb-2">Nama anak</label>
-                  <select id="namaAnakPelayanan" value={formData.childId} onChange={(event) => setFormData((previous) => ({ ...previous, childId: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B]">
+                  <select id="namaAnakPelayanan" value={formData.childId} onChange={(event) => setFormData((previous) => ({ ...previous, childId: event.target.value }))} className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-[14px] px-4 py-3 text-[14.5px] font-medium text-[#1E293B] placeholder:text-slate-400 transition-colors">
                     <option value="">Pilih balita</option>
                     {children.map((child) => <option key={child.id} value={String(child.id)}>{child.name}</option>)}
                   </select>
@@ -186,9 +186,9 @@ const PelayananVerifikasi = ({ visits = {}, children = [] }) => {
               Catatan pelayanan tersimpan.
             </h1>
             <div className="mt-6">
-              <Link href="/kader/pelayanan" className="bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 shadow-sm transition-all duration-200">
+              <Link href="/kader/pelayanan" className="bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 shadow-sm transition-all duration-200 cursor-pointer group">
                 <span>Kembali ke Pelayanan</span>
-                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                <ArrowRight className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>

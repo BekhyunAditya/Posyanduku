@@ -25,7 +25,7 @@ export default function ResetPassword({ token, email }) {
             <main className="mx-auto mt-10 w-full max-w-lg px-4 sm:px-6">
                 <section className="rounded-[24px] bg-white p-7 shadow-[0_4px_24px_rgba(0,0,0,0.03)] sm:p-9">
                     <p className="text-xs font-semibold text-[#2E5780]">Pemulihan akun</p>
-                    <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#2E5780]">
+                    <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#2E5780]">
                         Buat kata sandi baru
                     </h1>
                     <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -93,7 +93,7 @@ export default function ResetPassword({ token, email }) {
                         <button
                             type="submit"
                             disabled={processing}
-                            className="w-full cursor-pointer rounded-xl bg-[#2E5780] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#234466] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5780] disabled:cursor-not-allowed disabled:opacity-60"
+                            className="w-full cursor-pointer rounded-full bg-[#2E5780] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#234466] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E5780] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {processing ? 'Menyimpan...' : 'Simpan kata sandi baru'}
                         </button>

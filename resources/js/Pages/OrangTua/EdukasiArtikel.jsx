@@ -1,3 +1,5 @@
+import PublicFooter from "@/Components/layout/PublicFooter";
+import OrtuFooter from "@/Components/layout/OrtuFooter";
 import { Link, router, usePage } from "@inertiajs/react";
 import Navbar from "@/Components/layout/Navbar";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
@@ -42,11 +44,15 @@ export default function EdukasiArtikel({
     );
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
-            {isParent ? <NavbarOrtu /> : <Navbar />}
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
+            {isParent ? <NavbarOrtu /> : (
+                <div className="w-full [&>header>div]:max-w-[1224px] [&>div]:max-w-[1224px] [&_nav]:max-w-[1224px]">
+                    <Navbar />
+                </div>
+            )}
 
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-                <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+                <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
                     Edukasi untuk si kecil
                 </h1>
 
@@ -114,9 +120,9 @@ export default function EdukasiArtikel({
                         {gridArticles.map((article) => (
                             <article
                                 key={article.id}
-                                className="bg-white rounded-[24px] p-5 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex items-center gap-5"
+                                className="bg-white rounded-[24px] p-5 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row md:flex-col lg:flex-row items-center gap-5"
                             >
-                                <div className="w-28 sm:w-36 h-44 sm:h-48 rounded-2xl bg-[#E8F1F8] overflow-hidden shrink-0">
+                                <div className="w-full sm:w-36 md:w-full lg:w-36 h-44 sm:h-48 rounded-2xl bg-[#E8F1F8] overflow-hidden shrink-0">
                                     {renderArticleImage(
                                         article,
                                         "w-full h-full object-cover object-center select-none",
@@ -156,6 +162,8 @@ export default function EdukasiArtikel({
                     )
                 )}
             </main>
+
+            {isParent ? <OrtuFooter /> : <PublicFooter />}
         </div>
     );
 }

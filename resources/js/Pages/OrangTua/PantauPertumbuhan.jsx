@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
+import { useState } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -8,6 +9,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { lineRevealPlugin, LINE_REVEAL_OPTIONS } from '@/utils/chartLineReveal';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
 ChartJS.register(
@@ -129,6 +131,7 @@ export default function PantauPertumbuhan({ growth = null }) {
   };
 
   const chartOptions = {
+    ...LINE_REVEAL_OPTIONS,
     responsive: true,
     maintainAspectRatio: false,
     layout: {
@@ -187,19 +190,19 @@ export default function PantauPertumbuhan({ growth = null }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Judul Halaman */}
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+        <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
           Detail pertumbuhan {GROWTH_DATA.namaAnak}
         </h1>
 
         {/* Tab Pilihan Metrik (Berat Badan / Panjang/Tinggi) */}
-        <div className="flex items-center gap-3 mt-4">
+        <div className="flex flex-wrap items-center gap-3 mt-4">
           <button
             type="button"
             onClick={() => setActiveMetric('berat')}
@@ -242,7 +245,7 @@ export default function PantauPertumbuhan({ growth = null }) {
               key={activeMetric}
               data={chartData}
               options={chartOptions}
-              plugins={[pointLabelPlugin]}
+              plugins={[lineRevealPlugin, pointLabelPlugin]}
             />
           </div>
         </section>
@@ -319,6 +322,8 @@ export default function PantauPertumbuhan({ growth = null }) {
           )}
         </section>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }
