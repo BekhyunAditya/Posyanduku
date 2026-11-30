@@ -113,9 +113,9 @@ const DetailTindakLanjut = ({ visit = {}, ageLabel = '' }) => {
         </section>
 
         <div className="mt-6">
-          <Link href="/kader/tindak-lanjut" className="bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 shadow-sm transition-all duration-200">
+          <Link href="/kader/tindak-lanjut" className="bg-[#2E5780] hover:bg-[#234466] text-white text-[15px] font-bold px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 shadow-sm transition-all duration-200 cursor-pointer group">
             <span>Kembali ke tindak lanjut</span>
-            <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+            <ArrowRight className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
         </div>
       </main>

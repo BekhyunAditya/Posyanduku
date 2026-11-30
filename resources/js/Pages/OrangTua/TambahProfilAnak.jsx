@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import OrtuFooter from "@/Components/layout/OrtuFooter";
+import { useState } from "react";
 import { router } from "@inertiajs/react";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
 import ibuAnakImg from "@/Assets/images/ibu-anak-login.png";
@@ -43,15 +44,15 @@ export default function TambahProfilAnak({ auth }) {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
             {/* Floating Navbar Orang Tua */}
             <NavbarOrtu />
 
             {/* Konten Utama */}
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
                 <section className="bg-white rounded-[28px] p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
                     {/* Judul Utama */}
-                    <h1 className="text-2xl sm:text-[31px] font-bold text-[#2E5780] tracking-tight">
+                    <h1 className="text-2xl sm:text-[31px] font-extrabold text-[#2E5780] tracking-tight">
                         Tambahkan profil anak untuk Posyanduku
                     </h1>
 
@@ -240,6 +241,8 @@ export default function TambahProfilAnak({ auth }) {
                     </div>
                 </section>
             </main>
+
+      <OrtuFooter />
         </div>
     );
 }

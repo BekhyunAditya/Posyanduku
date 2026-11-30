@@ -22,6 +22,7 @@ export const lineRevealPlugin = {
             start: null,
             progress: prefersReducedMotion() ? 1 : 0,
             clipped: false,
+            frame: null,
         };
     },
 
@@ -45,7 +46,12 @@ export const lineRevealPlugin = {
         ctx.clip();
         state.clipped = true;
 
-        if (t < 1) window.requestAnimationFrame(() => chart.draw());
+        if (t < 1 && state.frame === null) {
+            state.frame = window.requestAnimationFrame(() => {
+                state.frame = null;
+                if (chart.ctx) chart.draw();
+            });
+        }
     },
 
     // Dilepas setelah semua plugin selesai menggambar (termasuk label nilai titik)
@@ -55,6 +61,14 @@ export const lineRevealPlugin = {
             chart.ctx.restore();
             state.clipped = false;
         }
+    },
+
+    afterDestroy(chart) {
+        const state = chart.$lineReveal;
+        if (state?.frame !== null && state?.frame !== undefined) {
+            window.cancelAnimationFrame(state.frame);
+        }
+        delete chart.$lineReveal;
     },
 };
 

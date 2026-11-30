@@ -1,3 +1,5 @@
+import PublicFooter from "@/Components/layout/PublicFooter";
+import OrtuFooter from "@/Components/layout/OrtuFooter";
 import { Link, router, usePage } from "@inertiajs/react";
 import Navbar from "@/Components/layout/Navbar";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
@@ -27,11 +29,15 @@ export default function DetailEdukasi({
         .filter((paragraph) => paragraph.trim() !== "");
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
-            {isParent ? <NavbarOrtu /> : <Navbar />}
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
+            {isParent ? <NavbarOrtu /> : (
+                <div className="w-full [&>header>div]:max-w-[1224px] [&>div]:max-w-[1224px] [&_nav]:max-w-[1224px]">
+                    <Navbar />
+                </div>
+            )}
 
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-                <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+                <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
                     Edukasi untuk si kecil
                 </h1>
 
@@ -73,33 +79,42 @@ export default function DetailEdukasi({
                         />
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8 items-start">
-                        <div className="lg:col-span-5">
-                            <span className="text-xs sm:text-sm font-bold text-[#F3831E]">
-                                {article.category?.name}
-                            </span>
-                            <h2 className="text-2xl sm:text-[28px] font-bold text-[#2E5780] leading-[1.26] tracking-tight mt-2">
-                                {article.title}
-                            </h2>
-                            {article.excerpt && (
-                                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed mt-3">
-                                    {article.excerpt}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8 items-stretch">
+                        <div className="lg:col-span-5 flex flex-col justify-between">
+                            <div>
+                                <span className="text-xs sm:text-sm font-bold text-[#F3831E]">
+                                    {article.category?.name}
+                                </span>
+                                <h2 className="text-2xl sm:text-[28px] font-bold text-[#2E5780] leading-[1.26] tracking-tight mt-2">
+                                    {article.title}
+                                </h2>
+                                {article.excerpt && (
+                                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed mt-3">
+                                        {article.excerpt}
+                                    </p>
+                                )}
+                                <p className="mt-4 text-xs text-slate-500">
+                                    Waktu baca: {article.reading_time_minutes} menit
                                 </p>
-                            )}
-                            <p className="mt-4 text-xs text-slate-500">
-                                Waktu baca: {article.reading_time_minutes} menit
-                            </p>
-                            <Link
-                                href={basePath}
-                                className="mt-8 inline-flex items-center justify-center bg-[#2E5780] hover:bg-[#234466] text-white text-xs sm:text-[13px] font-semibold px-10 py-2.5 rounded-full transition-colors"
-                            >
-                                Kembali
-                            </Link>
+                            </div>
+                            <div className="mt-8 lg:mt-10">
+                                <Link
+                                    href={basePath}
+                                    className="inline-flex items-center justify-center bg-[#2E5780] hover:bg-[#234466] text-white text-xs sm:text-[13px] font-semibold px-10 py-2.5 rounded-full transition-colors"
+                                >
+                                    Kembali
+                                </Link>
+                            </div>
                         </div>
 
-                        <div className="lg:col-span-7 space-y-4 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+                        <div className="lg:col-span-7 space-y-4">
                             {contentParagraphs.map((paragraph, index) => (
-                                <p key={index}>{paragraph}</p>
+                                <p
+                                    key={index}
+                                    className="rounded-2xl border border-slate-100/90 bg-white p-5 text-xs leading-relaxed text-slate-700 shadow-[0_4px_18px_rgba(0,0,0,0.05)] sm:p-6 sm:text-[13px]"
+                                >
+                                    {paragraph}
+                                </p>
                             ))}
                         </div>
                     </div>
@@ -114,7 +129,7 @@ export default function DetailEdukasi({
                             {relatedArticles.map((relatedArticle) => (
                                 <article
                                     key={relatedArticle.id}
-                                    className="rounded-2xl bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
+                                    className="rounded-[24px] bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
                                 >
                                     <h3 className="font-bold text-[#2E5780]">
                                         {relatedArticle.title}
@@ -136,6 +151,8 @@ export default function DetailEdukasi({
                     </section>
                 )}
             </main>
+
+            {isParent ? <OrtuFooter /> : <PublicFooter />}
         </div>
     );
 }

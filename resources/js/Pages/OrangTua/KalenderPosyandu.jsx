@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
+import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
@@ -56,17 +57,17 @@ export default function KalenderPosyandu({ schedules = [], nextSchedule = null, 
     || (nextSchedule ? scheduleEvent(nextSchedule, nextSchedule) : null);
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua (Menu "Jadwal" otomatis aktif) */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
 
           {/* Kolom Kiri: Kartu Kalender Kegiatan Posyandu */}
           <section className="lg:col-span-8 bg-white rounded-[28px] p-7 sm:p-9 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-            <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+            <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
               Kalender Kegiatan Posyandu
             </h1>
 
@@ -75,7 +76,7 @@ export default function KalenderPosyandu({ schedules = [], nextSchedule = null, 
             </h2>
 
             {/* Header Nama Hari */}
-            <div className="grid grid-cols-7 gap-2 sm:gap-2.5 mt-6">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2.5 mt-6">
               {DAYS_OF_WEEK.map((dayName) => (
                 <div
                   key={dayName}
@@ -87,7 +88,7 @@ export default function KalenderPosyandu({ schedules = [], nextSchedule = null, 
             </div>
 
             {/* Kisi Tanggal (6 Baris x 7 Kolom) */}
-            <div className="grid grid-cols-7 gap-2 sm:gap-2.5 mt-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2.5 mt-2">
               {calendarCells.map((cell) => {
                 if (!cell.day) {
                   return (
@@ -116,7 +117,7 @@ export default function KalenderPosyandu({ schedules = [], nextSchedule = null, 
                     type="button"
                     disabled={!isClickable}
                     onClick={() => isClickable && setSelectedDay(cell.day)}
-                    className={`h-12 sm:h-14 rounded-xl p-2 flex flex-col justify-between items-start text-left transition-all ${cellStyle} ${
+                    className={`h-12 sm:h-14 rounded-xl min-w-0 p-1 sm:p-2 flex flex-col justify-between items-start text-left transition-all ${cellStyle} ${
                       isClickable
                         ? 'cursor-pointer hover:opacity-95 ring-offset-1 focus:outline-none focus:ring-2 focus:ring-[#2E5780]'
                         : 'cursor-default'
@@ -204,6 +205,8 @@ export default function KalenderPosyandu({ schedules = [], nextSchedule = null, 
 
         </div>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

@@ -112,7 +112,7 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
       <SidebarKader />
 
       {/* Konten Utama Kanan */}
-      <main className="flex-1 px-5 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1200px]">
+      <main className="flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 max-w-[1280px]">
         {/* Breadcrumb */}
         <p className="text-[12.5px] font-medium text-[#334155]">
           Kader/Data balita
@@ -157,9 +157,9 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
         </section>
 
         {/* Baris Pencarian & Filter */}
-        <section className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+        <section className="mt-5 flex flex-col md:flex-row items-stretch md:items-center gap-3">
           {/* Input Pencarian */}
-          <div className="relative flex-1 max-w-[360px]">
+          <div className="relative min-w-0 flex-1">
             <input
               type="text"
               value={searchQuery}
@@ -167,9 +167,9 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Cari nama anak...."
-              className="w-full bg-white border border-slate-300/90 focus:border-[#2E5780] focus:outline-none rounded-full pl-5 pr-11 py-2.5 text-[14px] text-[#1E293B] placeholder:text-slate-400 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-colors"
+              className="w-full bg-white border border-slate-300/80 focus:border-[#2E5780] focus:outline-none rounded-full pl-5 pr-11 py-2.5 text-[14px] text-[#1E293B] placeholder:text-slate-400 transition-colors"
             />
-            <Search className="w-5 h-5 text-[#334155] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-5 h-5 text-[#475569] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
 
           {/* Dropdown Filter Usia */}
@@ -180,7 +180,7 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
                 setUsiaDropdownOpen((prev) => !prev);
                 setGenderDropdownOpen(false);
               }}
-              className="w-full sm:w-auto min-w-[165px] bg-white border border-slate-300/90 hover:border-[#2E5780]/60 rounded-full px-5 py-2.5 text-[14px] font-semibold text-[#1E293B] inline-flex items-center justify-between gap-3 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-colors cursor-pointer"
+              className="w-full md:w-auto min-w-[168px] bg-white border border-slate-300/90 hover:border-[#2E5780]/60 rounded-full px-5 py-2.5 text-[14px] font-semibold text-[#1E293B] inline-flex items-center justify-between gap-3 transition-colors cursor-pointer"
             >
               <span>{activeUsiaLabel}</span>
               <ChevronDown
@@ -191,7 +191,7 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
             </button>
 
             {usiaDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-44 bg-white rounded-[18px] shadow-[0_10px_28px_rgba(0,0,0,0.08)] border border-slate-100 py-1.5 z-30">
+              <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-[16px] shadow-[0_10px_28px_rgba(0,0,0,0.08)] border border-slate-100 py-1.5 z-20">
                 {USIA_OPTIONS.map((option) => (
                   <button
                     key={option.value}
@@ -222,7 +222,7 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
                 setGenderDropdownOpen((prev) => !prev);
                 setUsiaDropdownOpen(false);
               }}
-              className="w-full sm:w-auto min-w-[175px] bg-white border border-slate-300/90 hover:border-[#2E5780]/60 rounded-full px-5 py-2.5 text-[14px] font-semibold text-[#1E293B] inline-flex items-center justify-between gap-3 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-colors cursor-pointer"
+              className="w-full md:w-auto min-w-[168px] bg-white border border-slate-300/90 hover:border-[#2E5780]/60 rounded-full px-5 py-2.5 text-[14px] font-semibold text-[#1E293B] inline-flex items-center justify-between gap-3 transition-colors cursor-pointer"
             >
               <span>{activeGenderLabel}</span>
               <ChevronDown
@@ -233,7 +233,7 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
             </button>
 
             {genderDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-44 bg-white rounded-[18px] shadow-[0_10px_28px_rgba(0,0,0,0.08)] border border-slate-100 py-1.5 z-30">
+              <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-[16px] shadow-[0_10px_28px_rgba(0,0,0,0.08)] border border-slate-100 py-1.5 z-20">
                 {GENDER_OPTIONS.map((option) => (
                   <button
                     key={option.value}
@@ -258,7 +258,7 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
         </section>
 
         {/* Kartu Tabel Daftar Balita */}
-        <section className="mt-6 bg-white rounded-[24px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+        <section className="mt-5 bg-white rounded-[24px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
           <h2 className="text-[17px] sm:text-[18px] font-bold text-[#1D3B58] mb-4">
             Daftar Balita
           </h2>
@@ -282,24 +282,24 @@ const DataBalita = ({ children = {}, stats = {}, filters = {} }) => {
                   rows.map((row) => (
                     <tr
                       key={row.id}
-                      className="hover:bg-slate-50/90 transition-colors"
+                      className="hover:bg-[#E3EEF8]/40 transition-colors"
                     >
-                      <td className="py-3.5 px-4 font-medium">
+                      <td className="py-3.5 px-4 font-semibold text-[#1D3B58] whitespace-nowrap">
                         <Link href={`/kader/balita/${row.id}`}>{row.name}</Link>
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         {formatBirthDate(row.birth_date)}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         {row.age_months} bulan
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         {row.gender_label}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         {row.parent?.name ?? '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <span
                           className={`inline-block leading-tight ${
                             row.latest_measurement === null
