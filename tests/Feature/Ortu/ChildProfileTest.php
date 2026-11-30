@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\Gender;
+use App\Models\Child;
 use App\Models\ChildChecklistProgress;
 use App\Models\ChildImmunization;
-use App\Models\Child;
 use App\Models\ConsultationNote;
 use App\Models\GrowthMeasurement;
 use App\Models\Posyandu;

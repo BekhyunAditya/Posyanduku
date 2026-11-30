@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Ortu\ChildController;
 use App\Http\Controllers\Ortu\BukuKiaController;
+use App\Http\Controllers\Ortu\ChildController;
 use App\Http\Controllers\Ortu\ConsultationNoteController;
 use App\Http\Controllers\Ortu\DashboardController;
 use App\Http\Controllers\Ortu\GrowthController;

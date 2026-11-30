@@ -5,6 +5,11 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Child;
+use App\Models\ChildChecklistProgress;
+use App\Models\ChildImmunization;
+use App\Models\ConsultationNote;
+use App\Models\GrowthMeasurement;
+use App\Models\PosyanduVisit;
 use App\Models\User;
 use BackedEnum;
 use DateTimeInterface;
@@ -68,7 +73,7 @@ class AuditLogger
             'actor_user_id' => $actor->id,
             'actor_role' => $this->roleValue($actor),
             'event' => 'accessed',
-            'subject_type' => (new Child())->getMorphClass(),
+            'subject_type' => (new Child)->getMorphClass(),
             'subject_id' => $childId,
             'child_id' => $childId,
             'context' => $context,
@@ -84,11 +89,11 @@ class AuditLogger
     {
         return in_array($model::class, [
             Child::class,
-            \App\Models\GrowthMeasurement::class,
-            \App\Models\ChildImmunization::class,
-            \App\Models\PosyanduVisit::class,
-            \App\Models\ChildChecklistProgress::class,
-            \App\Models\ConsultationNote::class,
+            GrowthMeasurement::class,
+            ChildImmunization::class,
+            PosyanduVisit::class,
+            ChildChecklistProgress::class,
+            ConsultationNote::class,
         ], true);
     }
 

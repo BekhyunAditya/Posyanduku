@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\EducationArticle;
+use App\Models\Posyandu;
 use App\Models\User;
 
 it('allows guests to access public pages', function (string $uri) {
@@ -72,7 +73,7 @@ it('allows admin to access admin routes and forbids non-admin routes', function 
 });
 
 it('forbids each role from the other roles main data routes', function () {
-    $posyandu = \App\Models\Posyandu::factory()->create();
+    $posyandu = Posyandu::factory()->create();
     $users = [
         'ortu' => User::factory()->orangTua()->create(),
         'kader' => User::factory()->kader($posyandu)->create(),
@@ -98,7 +99,7 @@ it('forbids each role from the other roles main data routes', function () {
 });
 
 it('forbids inactive users of every role from their dashboards', function () {
-    $posyandu = \App\Models\Posyandu::factory()->create();
+    $posyandu = Posyandu::factory()->create();
     $inactiveUsers = [
         [User::factory()->orangTua()->inactive()->create(), '/ortu/dashboard'],
         [User::factory()->kader($posyandu)->inactive()->create(), '/kader/dashboard'],

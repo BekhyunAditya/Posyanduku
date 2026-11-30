@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePosyanduRequest;
 use App\Http\Requests\Admin\UpdatePosyanduRequest;
@@ -22,7 +23,7 @@ class PosyanduController extends Controller
             ->withCount([
                 'children',
                 'schedules',
-                'users as kaders_count' => fn ($query) => $query->where('role', \App\Enums\UserRole::Kader),
+                'users as kaders_count' => fn ($query) => $query->where('role', UserRole::Kader),
             ])
             ->when(
                 $search !== '',

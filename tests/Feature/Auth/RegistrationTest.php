@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 test('registration screen can be rendered', function () {
     $response = $this->get('/daftar');
 
@@ -18,7 +20,7 @@ test('new users can register', function () {
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
 
-    expect(\App\Models\User::query()->where('email', 'test@example.com')->firstOrFail()->privacy_accepted_at)
+    expect(User::query()->where('email', 'test@example.com')->firstOrFail()->privacy_accepted_at)
         ->not->toBeNull();
 });
 
