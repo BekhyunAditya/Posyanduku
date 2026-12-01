@@ -6,8 +6,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 it('lets a parent with two children switch the displayed child with child_id', function () {
     $parent = User::factory()->orangTua()->create();
-    $firstChild = Child::factory()->create(['parent_id' => $parent->id, 'name' => 'Anak Pertama']);
-    $secondChild = Child::factory()->create(['parent_id' => $parent->id, 'name' => 'Anak Kedua']);
+    $firstChild = Child::factory()->create(['parent_id' => $parent->id, 'name' => 'Anak A']);
+    $secondChild = Child::factory()->create(['parent_id' => $parent->id, 'name' => 'Anak B']);
 
     foreach (['ortu.growth.index', 'ortu.immunizations.index', 'ortu.buku-kia.show'] as $routeName) {
         $this->actingAs($parent)
