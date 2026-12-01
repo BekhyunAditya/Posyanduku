@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, router } from "@inertiajs/react";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
+import ChildSelector from "@/Components/common/ChildSelector";
 import ibuAnakImg from "@/Assets/images/ibu-anak-login.png";
 
 export default function ProfilAnak({ selectedChild = null, auth }) {
@@ -61,6 +62,8 @@ export default function ProfilAnak({ selectedChild = null, auth }) {
                             + Tambah Profil Anak
                         </Link>
                     </div>
+
+                    <ChildSelector selectedChildId={selectedChild?.id} className="mt-4" />
 
                     {errorMessage && (
                         <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">

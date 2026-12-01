@@ -13,6 +13,7 @@ import { Line } from 'react-chartjs-2';
 import { lineRevealPlugin, LINE_REVEAL_OPTIONS } from '@/utils/chartLineReveal';
 import { ArrowUp, BookOpen, Heart, LogOut, User } from 'lucide-react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
+import ChildSelector from '@/Components/common/ChildSelector';
 import LayananSection from '@/Components/common/LayananSection';
 
 ChartJS.register(
@@ -186,6 +187,7 @@ export default function DashboardOrtu({
           <h1 className="text-[30px] sm:text-[40px] font-extrabold text-[#2E5780] leading-[1.18] tracking-tight">
             Halo, {DASHBOARD_DATA.namaOrangTua}
           </h1>
+          <ChildSelector selectedChildId={selectedChild?.id} className="mt-3" />
         </div>
 
         {/* BARIS 1: Kartu Profil Anak (Kiri) & Kunjungan Berikutnya (Kanan) */}

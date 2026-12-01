@@ -1,6 +1,7 @@
 import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { Link } from '@inertiajs/react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
+import ChildSelector from '@/Components/common/ChildSelector';
 
 function formatDate(value, options = { day: 'numeric', month: 'short', year: 'numeric' }) {
   if (!value) return 'Belum ada data';
@@ -43,6 +44,7 @@ export default function BukuKiaDigital({ selectedChild = null, timeline = [], su
           <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
             Buku KIA pendamping {BUKU_KIA_DATA.namaPanggilan}
           </h1>
+          <ChildSelector selectedChildId={selectedChild?.id} className="mt-3" />
 
           {/* Subjudul Bagian Tabel */}
           <h2 className="text-lg sm:text-[21px] font-semibold text-[#2E5780] tracking-tight mt-6">

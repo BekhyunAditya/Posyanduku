@@ -11,6 +11,7 @@ import {
 import { Line } from 'react-chartjs-2';
 import { lineRevealPlugin, LINE_REVEAL_OPTIONS } from '@/utils/chartLineReveal';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
+import ChildSelector from '@/Components/common/ChildSelector';
 
 ChartJS.register(
   CategoryScale,
@@ -72,7 +73,7 @@ const pointLabelPlugin = {
   },
 };
 
-export default function PantauPertumbuhan({ growth = null }) {
+export default function PantauPertumbuhan({ growth = null, selectedChildId = null }) {
   const [activeMetric, setActiveMetric] = useState('tinggi'); // 'berat' | 'tinggi'
   const points = growth?.points ?? [];
   const history = growth?.history ?? [];
@@ -200,6 +201,7 @@ export default function PantauPertumbuhan({ growth = null }) {
         <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
           Detail pertumbuhan {GROWTH_DATA.namaAnak}
         </h1>
+        <ChildSelector selectedChildId={selectedChildId} preserveState className="mt-3" />
 
         {/* Tab Pilihan Metrik (Berat Badan / Panjang/Tinggi) */}
         <div className="flex flex-wrap items-center gap-3 mt-4">

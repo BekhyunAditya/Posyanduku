@@ -1,6 +1,7 @@
 ﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { Link } from '@inertiajs/react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
+import ChildSelector from '@/Components/common/ChildSelector';
 
 function formatDate(value) {
   if (!value) return 'Belum dijadwalkan';
@@ -10,7 +11,7 @@ function formatDate(value) {
     .format(new Date(year, month - 1, day));
 }
 
-export default function JadwalImunisasi({ immunization = null }) {
+export default function JadwalImunisasi({ immunization = null, selectedChildId = null }) {
   const catatan = (immunization?.history ?? []).map((item) => ({
     id: item.record_id,
     pelayanan: item.name,
@@ -35,6 +36,7 @@ export default function JadwalImunisasi({ immunization = null }) {
           <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
             Jadwal & riwayat imunisasi
           </h1>
+          <ChildSelector selectedChildId={selectedChildId} className="mt-3" />
 
           {/* Subjudul Bagian Tabel */}
           <h2 className="text-lg sm:text-[21px] font-semibold text-[#2E5780] tracking-tight mt-6">
