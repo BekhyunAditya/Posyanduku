@@ -95,7 +95,7 @@ export default function DashboardOrtu({
         'Belum ada catatan pertumbuhan yang perlu dicermati.',
     },
     pengingat: nextImmunization
-      ? `${nextImmunization.name} · ${formatDate(nextImmunization.estimated_due_date)}`
+      ? `${nextImmunization.name} · ${formatDate(nextImmunization.scheduled_date ?? nextImmunization.estimated_due_date)}`
       : 'Belum ada jadwal imunisasi berikutnya.',
   };
 

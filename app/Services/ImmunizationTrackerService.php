@@ -7,6 +7,7 @@ use App\Enums\VerificationStatus;
 use App\Models\Child;
 use App\Models\ChildImmunization;
 use App\Models\ImmunizationSchedule;
+use App\Models\PosyanduSchedule;
 
 class ImmunizationTrackerService
 {
@@ -58,6 +59,10 @@ class ImmunizationTrackerService
 
         $nextImmunization = $items->first(fn (array $item): bool => $item['status'] !== 'recorded');
 
+        if ($nextImmunization !== null) {
+            $nextImmunization['scheduled_date'] = $this->resolveScheduledDate($child, $nextImmunization['estimated_due_date']);
+        }
+
         $recordedCount = $items->where('status', 'recorded')->count();
         $verifiedCount = $items
             ->where('status', 'recorded')
@@ -88,6 +93,27 @@ class ImmunizationTrackerService
             ],
             'reference_note' => self::KEMENKES_NOTE,
         ];
+    }
+
+    /**
+     * Tanggal imunisasi berikutnya yang ditampilkan ke orang tua.
+     *
+     * Imunisasi yang tanggal ideal usianya sudah lewat diberikan pada kegiatan
+     * posyandu terdekat, bukan pada tanggal lahir anak.
+     */
+    private function resolveScheduledDate(Child $child, string $estimatedDueDate): string
+    {
+        if ($estimatedDueDate >= today()->toDateString() || $child->posyandu_id === null) {
+            return $estimatedDueDate;
+        }
+
+        $nextPosyanduSchedule = PosyanduSchedule::query()
+            ->published()
+            ->upcoming()
+            ->where('posyandu_id', $child->posyandu_id)
+            ->first();
+
+        return $nextPosyanduSchedule?->scheduled_date->toDateString() ?? $estimatedDueDate;
     }
 
     private function resolveEffectiveStatus(

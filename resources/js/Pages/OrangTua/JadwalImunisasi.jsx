@@ -88,7 +88,7 @@ export default function JadwalImunisasi({ immunization = null, selectedChildId =
                 {nextImmunization ? 'Jadwal imunisasi berikutnya' : 'Jadwal imunisasi'}
               </p>
               <p className="text-2xl sm:text-[26px] font-bold text-[#2E5780] tracking-tight mt-1.5">
-                {nextImmunization ? formatDate(nextImmunization.estimated_due_date) : 'Belum tersedia'}
+                {nextImmunization ? formatDate(nextImmunization.scheduled_date ?? nextImmunization.estimated_due_date) : 'Belum tersedia'}
               </p>
               <p className="text-[11px] text-slate-600 leading-relaxed mt-2">
                 {nextImmunization
