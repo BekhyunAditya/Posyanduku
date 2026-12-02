@@ -1,3 +1,4 @@
+﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { useState } from 'react';
 import {
   Chart as ChartJS,
@@ -8,7 +9,9 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { lineRevealPlugin, LINE_REVEAL_OPTIONS } from '@/utils/chartLineReveal';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
+import ChildSelector from '@/Components/common/ChildSelector';
 
 ChartJS.register(
   CategoryScale,
@@ -18,61 +21,24 @@ ChartJS.register(
   Tooltip
 );
 
-// Dummy data sementara sebelum terhubung ke API Laravel (GET /api/ortu/balita/:id/pertumbuhan)
-const GROWTH_DATA = {
-  namaAnak: 'Aruna Putri',
-  beratBadan: {
-    judul: 'Berat badan menurut waktu',
-    satuanLabel: 'merupakan kg',
-    unit: 'kg',
-    min: 9,
-    max: 12,
-    step: 1,
-    showPointLabels: false,
-    labels: ['Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'],
-    values: [9.2, 9.5, 9.8, 10.0, 10.2, 10.2],
-  },
-  panjangTinggi: {
-    judul: 'Panjang/tinggi badan menurut waktu',
-    satuanLabel: 'Satuan cm • panjang badan diukur berbaring',
-    unit: 'cm',
-    min: 78,
-    max: 81,
-    step: 1,
-    showPointLabels: true,
-    labels: ['Sep', 'Okt', 'Nov'],
-    values: [79.0, 79.8, 80.5],
-  },
-  riwayat: [
-    {
-      id: 1,
-      tanggal: '10 Nov 2026',
-      usia: '17 bln 26 hari',
-      berat: '10,2 kg',
-      panjang: '80,5 cm',
-      caraPengukuran: 'Berbaring',
-      pencatat: 'Siti R.',
-    },
-    {
-      id: 2,
-      tanggal: '10 Okt 2026',
-      usia: '16 bln 25 hari',
-      berat: '10,2 kg',
-      panjang: '79,8 cm',
-      caraPengukuran: 'Berbaring',
-      pencatat: 'Siti R.',
-    },
-    {
-      id: 3,
-      tanggal: '10 Sep 2026',
-      usia: '15 bln 26 hari',
-      berat: '10,0 kg',
-      panjang: '79,0 cm',
-      caraPengukuran: 'Berbaring',
-      pencatat: 'Siti R.',
-    },
-  ],
-};
+function formatDate(value, options = { day: 'numeric', month: 'short' }) {
+  if (!value) return '—';
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  if (!year || !month || !day) return '—';
+  return new Intl.DateTimeFormat('id-ID', options).format(new Date(year, month - 1, day));
+}
+
+function formatNumber(value) {
+  return value === null || value === undefined
+    ? '—'
+    : Number(value).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+const POSITION_LABELS = { berbaring: 'Berbaring', berdiri: 'Berdiri' };
+
+function formatPosition(value) {
+  return POSITION_LABELS[value] ?? '—';
+}
 
 // Plugin khusus untuk menampilkan teks nilai di atas titik grafik Panjang/Tinggi
 const pointLabelPlugin = {
@@ -107,8 +73,41 @@ const pointLabelPlugin = {
   },
 };
 
-export default function PantauPertumbuhan() {
+export default function PantauPertumbuhan({ growth = null, selectedChildId = null }) {
   const [activeMetric, setActiveMetric] = useState('tinggi'); // 'berat' | 'tinggi'
+  const points = growth?.points ?? [];
+  const history = growth?.history ?? [];
+  const makeSeries = (key, unit, title, note, labels) => {
+    const values = points.map((point) => point[key]).filter((value) => value !== null && value !== undefined);
+    const low = values.length ? Math.floor(Math.min(...values)) : 0;
+    const high = values.length ? Math.ceil(Math.max(...values)) : 1;
+
+    return {
+      judul: title,
+      satuanLabel: note,
+      unit,
+      min: low - 1,
+      max: high + 1,
+      step: Math.max(1, Math.ceil((high - low + 2) / 4)),
+      showPointLabels: unit === 'cm',
+      labels: points.map((point) => formatDate(point.measured_at, { day: 'numeric', month: 'short' })),
+      values: points.map((point) => point[key]),
+    };
+  };
+  const GROWTH_DATA = {
+    namaAnak: growth?.child?.nickname || growth?.child?.name || 'anak',
+    beratBadan: makeSeries('weight_kg', 'kg', 'Berat badan menurut waktu', 'Satuan kg', 'weight_for_age'),
+    panjangTinggi: makeSeries('height_cm', 'cm', 'Panjang/tinggi badan menurut waktu', 'Satuan cm', 'height_for_age'),
+    riwayat: history.map((item) => ({
+      id: item.id,
+      tanggal: formatDate(item.measured_at, { day: 'numeric', month: 'short', year: 'numeric' }),
+      usia: item.age_months === null ? '—' : `${item.age_months} bln`,
+      berat: `${formatNumber(item.weight_kg)} kg`,
+      panjang: `${formatNumber(item.height_cm)} cm`,
+      caraPengukuran: formatPosition(item.measurement_position),
+      pencatat: item.recorder || '—',
+    })),
+  };
 
   const currentSeries =
     activeMetric === 'berat' ? GROWTH_DATA.beratBadan : GROWTH_DATA.panjangTinggi;
@@ -133,6 +132,7 @@ export default function PantauPertumbuhan() {
   };
 
   const chartOptions = {
+    ...LINE_REVEAL_OPTIONS,
     responsive: true,
     maintainAspectRatio: false,
     layout: {
@@ -150,7 +150,7 @@ export default function PantauPertumbuhan() {
         cornerRadius: 8,
         callbacks: {
           label: (ctx) =>
-            ` ${ctx.parsed.y.toFixed(1).replace('.', ',')} ${currentSeries.unit}`,
+            ` ${formatNumber(ctx.parsed.y)} ${currentSeries.unit}`,
         },
       },
     },
@@ -191,19 +191,20 @@ export default function PantauPertumbuhan() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Judul Halaman */}
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+        <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
           Detail pertumbuhan {GROWTH_DATA.namaAnak}
         </h1>
+        <ChildSelector selectedChildId={selectedChildId} preserveState className="mt-3" />
 
         {/* Tab Pilihan Metrik (Berat Badan / Panjang/Tinggi) */}
-        <div className="flex items-center gap-3 mt-4">
+        <div className="flex flex-wrap items-center gap-3 mt-4">
           <button
             type="button"
             onClick={() => setActiveMetric('berat')}
@@ -246,7 +247,7 @@ export default function PantauPertumbuhan() {
               key={activeMetric}
               data={chartData}
               options={chartOptions}
-              plugins={[pointLabelPlugin]}
+              plugins={[lineRevealPlugin, pointLabelPlugin]}
             />
           </div>
         </section>
@@ -285,7 +286,8 @@ export default function PantauPertumbuhan() {
                         <td className="py-3.5 px-4">{item.usia}</td>
                         <td className="py-3.5 px-4">{item.berat}</td>
                         <td className="py-3.5 px-4">
-                          {item.panjang} · {item.caraPengukuran.toLowerCase()}
+                          {item.panjang}
+                          {item.caraPengukuran !== '—' && ` · ${item.caraPengukuran.toLowerCase()}`}
                         </td>
                         <td className="py-3.5 px-4">{item.pencatat}</td>
                       </tr>
@@ -322,6 +324,8 @@ export default function PantauPertumbuhan() {
           )}
         </section>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

@@ -1,15 +1,16 @@
+﻿import OrtuFooter from "@/Components/layout/OrtuFooter";
 import { useState } from "react";
 import { router } from "@inertiajs/react";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
 import ibuAnakImg from "@/Assets/images/ibu-anak-login.png";
 
-export default function TambahProfilAnak() {
+export default function TambahProfilAnak({ auth }) {
     const [formData, setFormData] = useState({
         namaLengkap: "",
         namaPanggilan: "",
         tanggalLahir: "",
         jenisKelamin: "",
-        orangTuaWali: "",
+        orangTuaWali: auth?.user?.name ?? "",
         kodePosyandu: "",
     });
 
@@ -19,19 +20,6 @@ export default function TambahProfilAnak() {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
         if (errorMessage) setErrorMessage("");
-    };
-
-    // Hitung perkiraan usia dalam bulan dari input tanggal lahir
-    const calculateAgeLabel = (birthDateStr) => {
-        if (!birthDateStr) return "18 bulan";
-        const birthDate = new Date(birthDateStr);
-        if (Number.isNaN(birthDate.getTime())) return "18 bulan";
-
-        const now = new Date();
-        const months =
-            (now.getFullYear() - birthDate.getFullYear()) * 12 +
-            (now.getMonth() - birthDate.getMonth());
-        return `${Math.max(0, months)} bulan`;
     };
 
     const handleSubmit = (e) => {
@@ -44,28 +32,27 @@ export default function TambahProfilAnak() {
             return;
         }
 
-        // Sementara sebelum terhubung ke API Laravel (POST /api/ortu/balita)
-        console.log("Menambahkan profil anak baru:", formData);
-        router.post("/ortu/profil-anak/konfirmasi", {
-            namaLengkap: formData.namaLengkap,
-            namaPanggilan:
-                formData.namaPanggilan.trim() ||
-                formData.namaLengkap.trim().split(" ")[0],
-            usiaTeks: calculateAgeLabel(formData.tanggalLahir),
-            namaPosyandu: "Posyandu Melati 01",
+        router.post(route("ortu.children.store"), {
+            name: formData.namaLengkap.trim(),
+            nickname: formData.namaPanggilan.trim() || null,
+            birth_date: formData.tanggalLahir,
+            gender: formData.jenisKelamin,
+            posyandu_code: formData.kodePosyandu.trim() || null,
+        }, {
+            onError: (errors) => setErrorMessage(Object.values(errors)[0] || "Periksa kembali data profil anak."),
         });
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
             {/* Floating Navbar Orang Tua */}
             <NavbarOrtu />
 
             {/* Konten Utama */}
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
                 <section className="bg-white rounded-[28px] p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
                     {/* Judul Utama */}
-                    <h1 className="text-2xl sm:text-[31px] font-bold text-[#2E5780] tracking-tight">
+                    <h1 className="text-2xl sm:text-[31px] font-extrabold text-[#2E5780] tracking-tight">
                         Tambahkan profil anak untuk Posyanduku
                     </h1>
 
@@ -214,6 +201,7 @@ export default function TambahProfilAnak() {
                                         required
                                         value={formData.orangTuaWali}
                                         onChange={handleChange}
+                                        readOnly
                                         placeholder="Masukkan nama orang tua"
                                         className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:border-[#2E5780] transition-colors"
                                     />
@@ -253,6 +241,8 @@ export default function TambahProfilAnak() {
                     </div>
                 </section>
             </main>
+
+      <OrtuFooter />
         </div>
     );
 }

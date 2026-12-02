@@ -1,22 +1,19 @@
+﻿import OrtuFooter from "@/Components/layout/OrtuFooter";
 import { useState } from "react";
 import { Link, router } from "@inertiajs/react";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
+import ChildSelector from "@/Components/common/ChildSelector";
 import ibuAnakImg from "@/Assets/images/ibu-anak-login.png";
 
-// Data awal profil anak (sementara sebelum terhubung ke API Laravel GET /api/ortu/balita/:id)
-const INITIAL_CHILD_DATA = {
-    namaLengkap: "Aruna Putri",
-    namaPanggilan: "Aruna",
-    tanggalLahir: "15 Mei 2025",
-    jenisKelamin: "Perempuan",
-    orangTuaWali: "Nadia Putri",
-    kodePosyandu: "PSYND102",
-    namaPosyandu: "Posyandu Melati 01",
-    usiaTeks: "18 bulan",
-};
-
-export default function ProfilAnak() {
-    const [formData, setFormData] = useState(INITIAL_CHILD_DATA);
+export default function ProfilAnak({ selectedChild = null, auth }) {
+    const [formData, setFormData] = useState(() => ({
+        namaLengkap: selectedChild?.name ?? "",
+        namaPanggilan: selectedChild?.nickname ?? "",
+        tanggalLahir: selectedChild?.birth_date ?? "",
+        jenisKelamin: selectedChild?.gender_label ?? "",
+        orangTuaWali: auth?.user?.name ?? "",
+        kodePosyandu: selectedChild?.posyandu?.code ?? "",
+    }));
     const [errorMessage, setErrorMessage] = useState("");
 
     const handleChange = (e) => {
@@ -28,33 +25,33 @@ export default function ProfilAnak() {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (!formData.namaLengkap.trim() || !formData.kodePosyandu.trim()) {
-            setErrorMessage("Nama lengkap anak dan kode posyandu wajib diisi.");
+        if (!selectedChild) {
+            setErrorMessage("Tambahkan profil anak terlebih dahulu.");
             return;
         }
 
-        // Sementara sebelum terhubung ke API Laravel (PUT /api/ortu/balita/:id)
-        console.log("Profil anak diperbarui:", formData);
-        router.post("/ortu/profil-anak/konfirmasi", {
-            namaLengkap: formData.namaLengkap,
-            namaPanggilan:
-                formData.namaPanggilan || formData.namaLengkap.split(" ")[0],
-            usiaTeks: formData.usiaTeks || "18 bulan",
-            namaPosyandu: formData.namaPosyandu || "Posyandu Melati 01",
+        router.put(route("ortu.children.update", selectedChild.id), {
+            name: formData.namaLengkap,
+            nickname: formData.namaPanggilan,
+            birth_date: formData.tanggalLahir,
+            gender: formData.jenisKelamin === "Perempuan" ? "P" : "L",
+            posyandu_code: formData.kodePosyandu || null,
+        }, {
+            onError: (errors) => setErrorMessage(Object.values(errors)[0] || "Periksa kembali data profil anak."),
         });
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
             {/* Floating Navbar Orang Tua */}
             <NavbarOrtu />
 
             {/* Konten Utama */}
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
                 <section className="bg-white rounded-[28px] p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
                     {/* Header Kartu */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+                        <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
                             Profil Anak
                         </h1>
 
@@ -65,6 +62,8 @@ export default function ProfilAnak() {
                             + Tambah Profil Anak
                         </Link>
                     </div>
+
+                    <ChildSelector selectedChildId={selectedChild?.id} className="mt-4" />
 
                     {errorMessage && (
                         <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
@@ -188,6 +187,7 @@ export default function ProfilAnak() {
                                         required
                                         value={formData.orangTuaWali}
                                         onChange={handleChange}
+                                        readOnly
                                         className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-400/70 text-xs sm:text-sm text-slate-600 focus:text-[#1E293B] focus:outline-none focus:border-[#2E5780] transition-colors"
                                     />
                                 </div>
@@ -225,6 +225,8 @@ export default function ProfilAnak() {
                     </div>
                 </section>
             </main>
+
+            <OrtuFooter />
         </div>
     );
 }

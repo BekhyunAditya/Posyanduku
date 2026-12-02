@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import React, { useMemo, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -12,6 +12,8 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import SidebarKader from '@/Components/layout/SidebarKader';
+import { lineRevealPlugin, LINE_REVEAL_OPTIONS } from '@/utils/chartLineReveal';
+import { pointLabelPlugin } from '@/utils/chartPointLabels';
 
 ChartJS.register(
   CategoryScale,
@@ -22,92 +24,67 @@ ChartJS.register(
   Filler
 );
 
-const MONTHLY_STATS = {
-  'November 2026': {
-    totalBalita: 128,
-    sudahDikunjungi: 86,
-    perluPendampingan: 8,
-    catatanPelayanan: 5,
-  },
-  'Oktober 2026': {
-    totalBalita: 125,
-    sudahDikunjungi: 102,
-    perluPendampingan: 6,
-    catatanPelayanan: 9,
-  },
-  'September 2026': {
-    totalBalita: 121,
-    sudahDikunjungi: 94,
-    perluPendampingan: 7,
-    catatanPelayanan: 4,
-  },
+const monthLabel = (month, options = { month: 'long', year: 'numeric' }) => {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat('id-ID', options).format(new Date(year, monthNumber - 1, 1));
 };
 
-const CHART_DATASETS = {
-  '3 bulan': {
-    labels: ['Sep', '', 'Okt', '', 'Nov'],
-    values: [56, 80, 100, 114, 126],
-  },
-  '6 bulan': {
-    labels: ['Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'],
-    values: [68, 74, 82, 94, 102, 126],
-  },
-  '1 tahun': {
-    labels: ['Jan', 'Mar', 'Mei', 'Jul', 'Sep', 'Nov'],
-    values: [60, 72, 85, 90, 105, 126],
-  },
-};
-
-const JADWAL_KEGIATAN = [
-  {
-    id: 1,
-    tanggal: '20',
-    bulan: 'Nov',
-    judul: 'Posyandu Rutin',
-    lokasi: 'Posyandu Melati 01',
-    waktu: '08.00 - 11.00 WIB',
-  },
-  {
-    id: 2,
-    tanggal: '25',
-    bulan: 'Nov',
-    judul: 'Sosialisasi Gizi Anak',
-    lokasi: 'Posyandu Melati 01',
-    waktu: '09.00 WIB',
-  },
-];
-
-const PRIORITAS_PENDAMPINGAN = [
-  {
-    id: 1,
-    nama: 'Aruna Putri',
-    usia: '18 bulan',
-    kondisi: 'Berat badan kurang',
-    tindakan: 'Monitoring rutin',
-  },
-  {
-    id: 2,
-    nama: 'Bima Pratama',
-    usia: '24 bulan',
-    kondisi: 'Belum hadir 2×',
-    tindakan: 'Hubungi orang tua',
-  },
-  {
-    id: 3,
-    nama: 'Naila Safira',
-    usia: '12 bulan',
-    kondisi: 'Catatan imunisasi',
-    tindakan: 'Cek jadwal imunisasi',
-  },
-];
-
-const DashboardKader = () => {
-  const [selectedMonth, setSelectedMonth] = useState('November 2026');
+const DashboardKader = ({
+  posyandu,
+  summary = {},
+  monthlyVisits = [],
+  monthlyStats = [],
+  upcomingSchedules = [],
+  openFollowUps = [],
+}) => {
+  const { auth } = usePage().props;
+  const monthStats = useMemo(() => Object.fromEntries(
+    monthlyStats.map((item) => [monthLabel(item.month), {
+      totalBalita: item.total_children,
+      sudahDikunjungi: item.visited_children,
+      perluPendampingan: item.follow_ups,
+      catatanPelayanan: item.service_records,
+    }]),
+  ), [monthlyStats]);
+  const monthOptions = monthlyStats.map((item) => monthLabel(item.month)).reverse();
+  const [selectedMonth, setSelectedMonth] = useState(() => monthOptions[0] ?? '');
   const [monthDropdownOpen, setMonthDropdownOpen] = useState(false);
   const [chartPeriod, setChartPeriod] = useState('3 bulan');
 
-  const currentStats = MONTHLY_STATS[selectedMonth];
-  const currentChart = CHART_DATASETS[chartPeriod];
+  const currentStats = monthStats[selectedMonth] ?? {
+    totalBalita: summary.total_children ?? 0,
+    sudahDikunjungi: summary.visited_children_this_month ?? 0,
+    perluPendampingan: summary.open_follow_ups_count ?? 0,
+    catatanPelayanan: summary.visits_this_month ?? 0,
+  };
+  const chartMonthCount = chartPeriod === '3 bulan' ? 3 : chartPeriod === '6 bulan' ? 6 : 12;
+  const chartRows = monthlyVisits.slice(-chartMonthCount);
+  const currentChart = {
+    labels: chartRows.map((item) => monthLabel(item.month, { month: 'short' })),
+    values: chartRows.map((item) => item.total),
+  };
+  const jadwalKegiatan = upcomingSchedules.slice(0, 2).map((schedule) => {
+    const date = String(schedule.scheduled_date).slice(0, 10);
+    const [year, month, day] = date.split('-').map(Number);
+
+    return {
+      id: schedule.id,
+      tanggal: String(day).padStart(2, '0'),
+      bulan: new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(new Date(year, month - 1, day)),
+      judul: schedule.title,
+      lokasi: schedule.location,
+      waktu: schedule.end_time
+        ? `${String(schedule.start_time).slice(0, 5)} - ${String(schedule.end_time).slice(0, 5)} WIB`
+        : `${String(schedule.start_time).slice(0, 5)} WIB`,
+    };
+  });
+  const prioritasPendampingan = openFollowUps.slice(0, 3).map((visit) => ({
+    id: visit.id,
+    nama: visit.child?.name ?? 'Balita',
+    usia: visit.child?.age_label ?? '—',
+    kondisi: visit.follow_up_notes ?? 'Perlu tindak lanjut',
+    tindakan: 'Tindak lanjut',
+  }));
 
   const chartData = {
     labels: currentChart.labels,
@@ -115,21 +92,27 @@ const DashboardKader = () => {
       {
         label: 'Jumlah Kunjungan Balita',
         data: currentChart.values,
-        borderColor: '#2E5780',
-        backgroundColor: '#2E5780',
-        pointBackgroundColor: '#2E5780',
-        pointBorderColor: '#2E5780',
+        showPointLabels: true,
+        formatPointLabel: (value) => `${value} balita`,
+        borderColor: '#F3831E',
+        backgroundColor: '#F3831E',
+        pointBackgroundColor: '#F3831E',
+        pointBorderColor: '#F3831E',
         pointRadius: 4.5,
         pointHoverRadius: 6,
-        borderWidth: 2,
+        borderWidth: 2.5,
         tension: 0,
       },
     ],
   };
 
   const chartOptions = {
+    ...LINE_REVEAL_OPTIONS,
     responsive: true,
     maintainAspectRatio: false,
+    layout: {
+      padding: { top: 18, right: 6 },
+    },
     plugins: {
       legend: {
         display: false,
@@ -149,7 +132,7 @@ const DashboardKader = () => {
     scales: {
       y: {
         min: 0,
-        max: 150,
+        max: Math.max(150, ...currentChart.values),
         ticks: {
           stepSize: 50,
           color: '#334155',
@@ -227,7 +210,7 @@ const DashboardKader = () => {
       <SidebarKader />
 
       {/* Konten Utama Kanan */}
-      <main className="flex-1 px-5 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1200px]">
+      <main className="flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 max-w-[1280px]">
         {/* Breadcrumb */}
         <p className="text-[12.5px] font-medium text-[#334155]">
           Kader/Ringkasan
@@ -250,7 +233,7 @@ const DashboardKader = () => {
 
           {monthDropdownOpen && (
             <div className="absolute left-0 mt-2 w-48 bg-white rounded-[18px] shadow-[0_10px_28px_rgba(0,0,0,0.08)] border border-slate-100 py-1.5 z-30">
-              {Object.keys(MONTHLY_STATS).map((month) => (
+              {monthOptions.map((month) => (
                 <button
                   key={month}
                   type="button"
@@ -274,7 +257,7 @@ const DashboardKader = () => {
         {/* Sapaan Utama */}
         <div className="mt-5">
           <h1 className="text-[30px] sm:text-[36px] font-extrabold text-[#1D3B58] tracking-tight leading-tight">
-            Halo, Bu Siti!
+            Halo, {auth?.user?.name ?? 'Kader'}!
           </h1>
           <p className="mt-1 text-[14px] text-[#475569]">
             Berikut ringkasan kegiatan posyandu bulan ini.
@@ -311,10 +294,16 @@ const DashboardKader = () => {
         <section className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Grafik Tren Kunjungan Balita */}
           <div className="lg:col-span-8 bg-white rounded-[24px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <h2 className="text-[17px] sm:text-[18px] font-bold text-[#1D3B58]">
-                Tren Kunjungan Balita
-              </h2>
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+              <div>
+                <h2 className="text-[17px] sm:text-[18px] font-bold text-[#1D3B58]">
+                  Tren Kunjungan Balita
+                </h2>
+                <div className="flex items-center gap-2 mt-1.5 text-[12px] sm:text-[12.5px] font-medium text-[#475569]">
+                  <span className="w-2 h-2 rounded-full bg-[#F3831E]" aria-hidden="true" />
+                  <span>Jumlah balita hadir ke posyandu</span>
+                </div>
+              </div>
 
               {/* Filter Periode Grafik */}
               <div className="flex items-center gap-2">
@@ -339,7 +328,7 @@ const DashboardKader = () => {
             </div>
 
             <div className="h-[195px] w-full">
-              <Line data={chartData} options={chartOptions} />
+              <Line data={chartData} options={chartOptions} plugins={[lineRevealPlugin, pointLabelPlugin]} />
             </div>
           </div>
 
@@ -351,7 +340,7 @@ const DashboardKader = () => {
               </h2>
 
               <div className="space-y-3">
-                {JADWAL_KEGIATAN.map((item) => (
+                {jadwalKegiatan.map((item) => (
                   <div key={item.id} className="flex items-stretch gap-2.5">
                     {/* Lencana Tanggal */}
                     <div className="w-[62px] rounded-[14px] bg-[#B5D5F0] py-2.5 flex flex-col items-center justify-center shrink-0 text-[#1D3B58]">
@@ -409,7 +398,7 @@ const DashboardKader = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/80 text-[13.5px] text-[#1E293B]">
-                {PRIORITAS_PENDAMPINGAN.map((row) => (
+                {prioritasPendampingan.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => router.visit('/kader/tindak-lanjut')}

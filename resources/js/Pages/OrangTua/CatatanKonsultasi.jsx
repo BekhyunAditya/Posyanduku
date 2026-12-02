@@ -1,23 +1,35 @@
+﻿import OrtuFooter from "@/Components/layout/OrtuFooter";
 import { useState } from "react";
 import { router } from "@inertiajs/react";
 import NavbarOrtu from "@/Components/layout/NavbarOrtu";
 import ibuAnakImg from "@/Assets/images/catatan-Konsul.png";
 
-const CONSULTATION_STORAGE_KEY = "posyanduku_konsultasi_note";
+const ID_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-export default function CatatanKonsultasi() {
-    // Muat catatan tersimpan jika pengguna menekan "Baca catatan" dari halaman konfirmasi
+function formatDate(value) {
+    if (!value) return '';
+    const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+    return year && month && day ? `${day} ${ID_MONTHS[month - 1]} ${year}` : '';
+}
+
+function toIsoDate(value) {
+    const iso = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return value;
+    const localized = String(value || '').trim().match(/^(\d{1,2})\s+([\p{L}]+)\s+(\d{4})$/u);
+    if (!localized) return null;
+    const month = ID_MONTHS.findIndex((name) => name.toLowerCase() === localized[2].toLowerCase()) + 1;
+    return month ? `${localized[3]}-${String(month).padStart(2, '0')}-${String(localized[1]).padStart(2, '0')}` : null;
+}
+
+export default function CatatanKonsultasi({ children = [], upcomingSchedules = [], notes = [] }) {
+    const previousNote = notes[0] ?? null;
+    const selectedChild = children.find((child) => child.id === previousNote?.child_id) ?? children[0] ?? null;
+    const schedule = upcomingSchedules.find((item) => item.posyandu_id === selectedChild?.posyandu_id) ?? null;
     const [formData, setFormData] = useState(() => {
-        try {
-            const saved = localStorage.getItem(CONSULTATION_STORAGE_KEY);
-            if (saved) return JSON.parse(saved);
-        } catch {
-            // Abaikan jika storage tidak tersedia
-        }
         return {
-            tanggalKunjungan: "15 Mei 2025",
-            halDibahas: "",
-            pertanyaanPetugas: "",
+            tanggalKunjungan: formatDate(previousNote?.noted_at ?? schedule?.scheduled_date) || formatDate(new Date().toISOString()),
+            halDibahas: previousNote?.eating_pattern_notes ?? '',
+            pertanyaanPetugas: previousNote?.questions ?? '',
         };
     });
 
@@ -32,7 +44,11 @@ export default function CatatanKonsultasi() {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        // Validasi sesuai aturan user flow: pertahankan isian jika gagal
+        if (!selectedChild) {
+            setErrorMessage("Tambahkan profil anak terlebih dahulu sebelum menyimpan catatan.");
+            return;
+        }
+
         if (!formData.halDibahas.trim() && !formData.pertanyaanPetugas.trim()) {
             setErrorMessage(
                 "Silakan isi minimal hal yang ingin dibahas atau pertanyaan untuk petugas.",
@@ -40,37 +56,34 @@ export default function CatatanKonsultasi() {
             return;
         }
 
-        const savedPayload = {
-            ...formData,
-            tanggalKunjungan:
-                formData.tanggalKunjungan.trim() || "20 November 2026",
-        };
-
-        try {
-            localStorage.setItem(
-                CONSULTATION_STORAGE_KEY,
-                JSON.stringify(savedPayload),
-            );
-        } catch {
-            // Abaikan jika storage penuh
+        const notedAt = toIsoDate(formData.tanggalKunjungan);
+        if (!notedAt) {
+            setErrorMessage("Masukkan tanggal dengan format seperti 15 Mei 2025.");
+            return;
         }
 
-        // Sementara sebelum terhubung ke API Laravel (POST /api/ortu/konsultasi)
-        console.log("Catatan konsultasi tersimpan:", savedPayload);
-
-        router.post("/ortu/panduan-kunjungan/catatan-tersimpan", savedPayload);
+        router.post(route('ortu.consultation-notes.store'), {
+            child_id: selectedChild.id,
+            posyandu_schedule_id: schedule?.id ?? null,
+            title: previousNote?.title || 'Catatan Persiapan Konsultasi',
+            eating_pattern_notes: formData.halDibahas || null,
+            questions: formData.pertanyaanPetugas || 'Tidak ada pertanyaan tambahan.',
+            noted_at: notedAt,
+        }, {
+            onError: (errors) => setErrorMessage(Object.values(errors)[0] || 'Catatan belum berhasil disimpan.'),
+        });
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+        <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
             {/* Floating Navbar Orang Tua */}
             <NavbarOrtu />
 
             {/* Konten Utama */}
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+            <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
                 <section className="bg-white rounded-[28px] p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
                     {/* Judul Halaman */}
-                    <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+                    <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
                         Catatan untuk konsultasi
                     </h1>
 
@@ -99,7 +112,7 @@ export default function CatatanKonsultasi() {
                             className="lg:col-span-8 space-y-4"
                         >
                             <h2 className="text-lg sm:text-[21px] font-bold text-[#F3831E] tracking-tight">
-                                Catatan Aruna
+                                Catatan {selectedChild?.nickname || selectedChild?.name || 'Anak'}
                             </h2>
 
                             {/* Input Tanggal Kunjungan */}
@@ -173,6 +186,8 @@ export default function CatatanKonsultasi() {
                     </div>
                 </section>
             </main>
+
+      <OrtuFooter />
         </div>
     );
 }

@@ -1,0 +1,152 @@
+From d96be7f358509690a081fb30abda066dea3ba392 Mon Sep 17 00:00:00 2001
+From: Pengembang <pengembang@example.invalid>
+Date: Tue, 1 Dec 2026 09:32:57 +0700
+Subject: [PATCH] fix(ortu): tanggal imunisasi berikutnya mengikuti jadwal
+ posyandu terdekat
+
+---
+ app/Services/ImmunizationTrackerService.php   | 26 +++++++++
+ resources/js/Pages/OrangTua/DashboardOrtu.jsx |  2 +-
+ .../js/Pages/OrangTua/JadwalImunisasi.jsx     |  2 +-
+ .../Feature/Ortu/ImmunizationNextDateTest.php | 55 +++++++++++++++++++
+ 4 files changed, 83 insertions(+), 2 deletions(-)
+ create mode 100644 tests/Feature/Ortu/ImmunizationNextDateTest.php
+
+diff --git a/app/Services/ImmunizationTrackerService.php b/app/Services/ImmunizationTrackerService.php
+index 0c3352e..3ac92b2 100644
+--- a/app/Services/ImmunizationTrackerService.php
++++ b/app/Services/ImmunizationTrackerService.php
+@@ -7,6 +7,7 @@
+ use App\Models\Child;
+ use App\Models\ChildImmunization;
+ use App\Models\ImmunizationSchedule;
++use App\Models\PosyanduSchedule;
+ 
+ class ImmunizationTrackerService
+ {
+@@ -58,6 +59,10 @@ public function buildSummaryForChild(Child $child): array
+ 
+         $nextImmunization = $items->first(fn (array $item): bool => $item['status'] !== 'recorded');
+ 
++        if ($nextImmunization !== null) {
++            $nextImmunization['scheduled_date'] = $this->resolveScheduledDate($child, $nextImmunization['estimated_due_date']);
++        }
++
+         $recordedCount = $items->where('status', 'recorded')->count();
+         $verifiedCount = $items
+             ->where('status', 'recorded')
+@@ -90,6 +95,27 @@ public function buildSummaryForChild(Child $child): array
+         ];
+     }
+ 
++    /**
++     * Tanggal imunisasi berikutnya yang ditampilkan ke orang tua.
++     *
++     * Imunisasi yang tanggal ideal usianya sudah lewat diberikan pada kegiatan
++     * posyandu terdekat, bukan pada tanggal lahir anak.
++     */
++    private function resolveScheduledDate(Child $child, string $estimatedDueDate): string
++    {
++        if ($estimatedDueDate >= today()->toDateString() || $child->posyandu_id === null) {
++            return $estimatedDueDate;
++        }
++
++        $nextPosyanduSchedule = PosyanduSchedule::query()
++            ->published()
++            ->upcoming()
++            ->where('posyandu_id', $child->posyandu_id)
++            ->first();
++
++        return $nextPosyanduSchedule?->scheduled_date->toDateString() ?? $estimatedDueDate;
++    }
++
+     private function resolveEffectiveStatus(
+         ImmunizationSchedule $schedule,
+         ?ChildImmunization $record,
+diff --git a/resources/js/Pages/OrangTua/DashboardOrtu.jsx b/resources/js/Pages/OrangTua/DashboardOrtu.jsx
+index 6f41d88..5307967 100644
+--- a/resources/js/Pages/OrangTua/DashboardOrtu.jsx
++++ b/resources/js/Pages/OrangTua/DashboardOrtu.jsx
+@@ -95,7 +95,7 @@ export default function DashboardOrtu({
+         'Belum ada catatan pertumbuhan yang perlu dicermati.',
+     },
+     pengingat: nextImmunization
+-      ? `${nextImmunization.name} · ${formatDate(nextImmunization.estimated_due_date)}`
++      ? `${nextImmunization.name} · ${formatDate(nextImmunization.scheduled_date ?? nextImmunization.estimated_due_date)}`
+       : 'Belum ada jadwal imunisasi berikutnya.',
+   };
+ 
+diff --git a/resources/js/Pages/OrangTua/JadwalImunisasi.jsx b/resources/js/Pages/OrangTua/JadwalImunisasi.jsx
+index 577338a..85af389 100644
+--- a/resources/js/Pages/OrangTua/JadwalImunisasi.jsx
++++ b/resources/js/Pages/OrangTua/JadwalImunisasi.jsx
+@@ -88,7 +88,7 @@ export default function JadwalImunisasi({ immunization = null, selectedChildId =
+                 {nextImmunization ? 'Jadwal imunisasi berikutnya' : 'Jadwal imunisasi'}
+               </p>
+               <p className="text-2xl sm:text-[26px] font-bold text-[#2E5780] tracking-tight mt-1.5">
+-                {nextImmunization ? formatDate(nextImmunization.estimated_due_date) : 'Belum tersedia'}
++                {nextImmunization ? formatDate(nextImmunization.scheduled_date ?? nextImmunization.estimated_due_date) : 'Belum tersedia'}
+               </p>
+               <p className="text-[11px] text-slate-600 leading-relaxed mt-2">
+                 {nextImmunization
+diff --git a/tests/Feature/Ortu/ImmunizationNextDateTest.php b/tests/Feature/Ortu/ImmunizationNextDateTest.php
+new file mode 100644
+index 0000000..8a8557a
+--- /dev/null
++++ b/tests/Feature/Ortu/ImmunizationNextDateTest.php
+@@ -0,0 +1,55 @@
++<?php
++
++use App\Models\Child;
++use App\Models\Posyandu;
++use App\Models\PosyanduSchedule;
++use App\Models\User;
++use Database\Seeders\ImmunizationScheduleSeeder;
++use Inertia\Testing\AssertableInertia as Assert;
++
++beforeEach(function () {
++    $this->freezeTime();
++    $this->seed(ImmunizationScheduleSeeder::class);
++
++    $this->posyandu = Posyandu::factory()->create();
++    $this->parent = User::factory()->orangTua()->create(['posyandu_id' => $this->posyandu->id]);
++});
++
++it('uses the next posyandu schedule as the date of an overdue immunization', function () {
++    $schedule = PosyanduSchedule::factory()->create([
++        'posyandu_id' => $this->posyandu->id,
++        'scheduled_date' => now()->addDays(7)->toDateString(),
++        'is_published' => true,
++    ]);
++
++    foreach ([14, 8] as $ageMonths) {
++        $child = Child::factory()->create([
++            'parent_id' => $this->parent->id,
++            'posyandu_id' => $this->posyandu->id,
++            'birth_date' => now()->subMonths($ageMonths)->toDateString(),
++        ]);
++
++        $this->actingAs($this->parent)
++            ->get(route('ortu.immunizations.index', ['child_id' => $child->id]))
++            ->assertOk()
++            ->assertInertia(fn (Assert $page) => $page
++                ->where('immunization.next_immunization.status', 'overdue')
++                ->where('immunization.next_immunization.scheduled_date', $schedule->scheduled_date->toDateString())
++            );
++    }
++});
++
++it('falls back to the estimated due date when no upcoming posyandu schedule exists', function () {
++    $child = Child::factory()->create([
++        'parent_id' => $this->parent->id,
++        'posyandu_id' => $this->posyandu->id,
++        'birth_date' => now()->subMonths(8)->toDateString(),
++    ]);
++
++    $this->actingAs($this->parent)
++        ->get(route('ortu.immunizations.index', ['child_id' => $child->id]))
++        ->assertOk()
++        ->assertInertia(fn (Assert $page) => $page
++            ->where('immunization.next_immunization.scheduled_date', $child->birth_date->toDateString())
++        );
++});

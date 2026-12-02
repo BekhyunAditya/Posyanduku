@@ -1,20 +1,26 @@
+﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { Link } from '@inertiajs/react';
 import { Check, ChevronRight } from 'lucide-react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
-export default function KonfirmasiPenyimpanan({ savedChild: savedChildProp }) {
-  // Mengambil data anak yang baru disimpan dari state navigasi (default ke Aruna Putri)
-  const savedChild = savedChildProp || {
-    namaLengkap: 'Aruna Putri',
-    namaPanggilan: 'Aruna',
-    usiaTeks: '18 bulan',
-    namaPosyandu: 'Posyandu Melati 01',
+export default function KonfirmasiPenyimpanan({ savedChild: savedChildProp, flash = {} }) {
+  const savedChild = savedChildProp ? {
+    ...savedChildProp,
+    namaLengkap: savedChildProp.name,
+    namaPanggilan: savedChildProp.nickname || savedChildProp.name,
+    usiaTeks: savedChildProp.age_label,
+    namaPosyandu: savedChildProp.posyandu?.name || 'Posyandu belum ditentukan',
+  } : {
+    namaLengkap: '',
+    namaPanggilan: '',
+    usiaTeks: '',
+    namaPosyandu: '',
   };
 
   const NEXT_ACTIONS = [
     {
       title: 'Lihat grafik pertumbuhan',
-      subtitle: `Pantau perubahan berat dan tinggi badan ${savedChild.namaPanggilan}`,
+      subtitle: `Pantau perubahan berat dan tinggi badan ${savedChild.namaPanggilan || 'anak'}`,
       to: '/ortu/pertumbuhan',
     },
     {
@@ -30,23 +36,23 @@ export default function KonfirmasiPenyimpanan({ savedChild: savedChildProp }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Label Atas */}
         <p className="text-xs font-semibold text-[#2E5780]">
           Profil anak
         </p>
 
         {/* Judul & Subjudul */}
-        <h1 className="text-2xl sm:text-[34px] font-bold text-[#2E5780] tracking-tight mt-1">
+        <h1 className="text-2xl sm:text-[34px] font-extrabold text-[#2E5780] tracking-tight mt-1">
           Profil berhasil disimpan
         </h1>
         <p className="text-xs sm:text-sm text-slate-700 mt-1.5">
-          Data keluarga sudah diperbarui dalam contoh alur prototipe
+          {flash.status || 'Data keluarga sudah diperbarui.'}
         </p>
 
         {/* Grid 2 Kolom */}
@@ -124,6 +130,8 @@ export default function KonfirmasiPenyimpanan({ savedChild: savedChildProp }) {
 
         </div>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

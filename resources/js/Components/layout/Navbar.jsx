@@ -1,31 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import Logo from '@/Assets/images/Logo.png';
+
+// Menu navbar publik (sebelum login)
+const navItems = [
+  { label: 'Layanan', to: '/' },
+  { label: 'Cara Kerja', to: '/cara-kerja' },
+  { label: 'Edukasi', to: '/edukasi' },
+  { label: 'Tentang Kami', to: '/tentang-kami' },
+];
+
+const WIDE_PUBLIC_PAGES = ['/', '/cara-kerja', '/tentang-kami'];
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePage().url.split('?')[0].split('#')[0];
 
-  const isLandingPage = pathname === '/';
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
-  // Menu untuk Beranda Publik
-  const landingNavItems = [
-    { label: 'Beranda', to: '/' },
-    { label: 'Pertumbuhan', to: '/ortu/pertumbuhan' },
-    { label: 'Jadwal', to: '/ortu/jadwal-posyandu' },
-    { label: 'Edukasi', to: '/edukasi' },
-  ];
-
-  // Menu untuk halaman Auth / Publik lainnya
-  const defaultNavItems = [
-    { label: 'Layanan', to: '/#layanan' },
-    { label: 'Cara Kerja', to: '/#cara-kerja' },
-    { label: 'Edukasi', to: '/edukasi' },
-    { label: 'Tentang Kami', to: '/#tentang-kami' },
-  ];
-
-  const navItems = isLandingPage ? landingNavItems : defaultNavItems;
+  // Halaman publik utama memakai lebar container yang sama dengan landing page
+  const isLandingPage =
+    WIDE_PUBLIC_PAGES.includes(pathname) ||
+    pathname === '/edukasi' ||
+    pathname.startsWith('/edukasi/');
 
   // Pengganti NavLink React Router: penanda menu aktif
   const isActive = (to) =>
@@ -54,36 +54,26 @@ const Navbar = () => {
         </Link>
 
         {/* Tengah: Menu Desktop */}
-        <div className="hidden md:flex items-center gap-10 lg:gap-12">
-          {navItems.map((item) =>
-            item.to.startsWith('/#') ? (
-              <a
-                key={item.label}
-                href={item.to}
-                className="py-1 text-[14px] font-semibold text-[#475569] hover:text-[#315B87] transition-colors duration-200"
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.to}
-                href={item.to}
-                className={
-                  `relative py-1 text-[14px] font-semibold transition-colors duration-200 ${
-                    isActive(item.to)
-                      ? 'text-[#1D3B58] after:content-[""] after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-[2px] after:bg-[#315B87] after:rounded-full'
-                      : 'text-[#475569] hover:text-[#315B87]'
-                  }`
-                }
-              >
-                {item.label}
-              </Link>
-            )
-          )}
+        <div className="hidden lg:flex items-center gap-6 xl:gap-12">
+          {navItems.map((item) => (
+            <Link
+              key={item.to}
+              href={item.to}
+              className={
+                `relative py-1 text-[14px] font-semibold transition-colors duration-200 ${
+                  isActive(item.to)
+                    ? 'text-[#1D3B58] after:content-[""] after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-[2px] after:bg-[#315B87] after:rounded-full'
+                    : 'text-[#475569] hover:text-[#315B87]'
+                }`
+              }
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
 
         {/* Kanan: Tombol Masuk */}
-        <div className="hidden md:flex items-center">
+        <div className="hidden lg:flex items-center">
           <Link
             href={route('login')}
             className="bg-[#315B87] hover:bg-[#234466] text-white text-[14px] font-semibold px-7 py-2.5 rounded-full transition-all duration-200 shadow-sm hover:shadow"
@@ -96,8 +86,10 @@ const Navbar = () => {
         <button
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
-          className="md:hidden p-2 rounded-full text-[#1D3B58] hover:bg-slate-100 transition-colors"
-          aria-label="Toggle Menu"
+          className="lg:hidden p-2 rounded-full text-[#1D3B58] hover:bg-slate-100 transition-colors"
+          aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="public-mobile-navigation"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -106,37 +98,27 @@ const Navbar = () => {
       {/* Dropdown Mobile */}
       {mobileMenuOpen && (
         <div
-          className={`md:hidden mx-auto mt-2 bg-white rounded-[24px] p-5 shadow-[0_10px_30px_rgba(0,0,0,0.08)] border border-slate-100 flex flex-col gap-3 ${
+          id="public-mobile-navigation"
+          className={`lg:hidden mx-auto mt-2 bg-white rounded-[24px] p-5 shadow-[0_10px_30px_rgba(0,0,0,0.08)] border border-slate-100 flex flex-col gap-3 ${
             isLandingPage ? 'max-w-[1160px]' : 'max-w-[1080px]'
           }`}
         >
-          {navItems.map((item) =>
-            item.to.startsWith('/#') ? (
-              <a
-                key={item.label}
-                href={item.to}
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] hover:bg-slate-50 transition-colors"
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.to}
-                href={item.to}
-                onClick={() => setMobileMenuOpen(false)}
-                className={
-                  `px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isActive(item.to)
-                      ? 'bg-[#C5E3FA]/50 text-[#1D3B58]'
-                      : 'text-[#475569] hover:bg-slate-50'
-                  }`
-                }
-              >
-                {item.label}
-              </Link>
-            )
-          )}
+          {navItems.map((item) => (
+            <Link
+              key={item.to}
+              href={item.to}
+              onClick={() => setMobileMenuOpen(false)}
+              className={
+                `px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  isActive(item.to)
+                    ? 'bg-[#C5E3FA]/50 text-[#1D3B58]'
+                    : 'text-[#475569] hover:bg-slate-50'
+                }`
+              }
+            >
+              {item.label}
+            </Link>
+          ))}
           <Link
             href={route('login')}
             onClick={() => setMobileMenuOpen(false)}

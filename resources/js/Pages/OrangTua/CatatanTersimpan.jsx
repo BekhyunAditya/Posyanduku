@@ -1,21 +1,29 @@
+﻿import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { Link } from '@inertiajs/react';
 import { Check, ArrowRight } from 'lucide-react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
+function formatDate(value) {
+  if (!value) return 'Belum tersedia';
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  return year && month && day
+    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(year, month - 1, day))
+    : 'Belum tersedia';
+}
+
 export default function CatatanTersimpan({ savedNote: savedNoteProp }) {
-  const savedNote = savedNoteProp || {
-    tanggalKunjungan: '15 Mei 2025',
-    halDibahas: '',
-    pertanyaanPetugas: '',
+  const savedNote = {
+    tanggalKunjungan: formatDate(savedNoteProp?.noted_at),
+    childName: savedNoteProp?.child?.nickname || savedNoteProp?.child?.name || 'anak Anda',
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua (Menu "Panduan" otomatis mendapat garis bawah aktif) */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-10 flex items-center">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 flex items-center">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
           {/* Kolom Kiri: Status & Navigasi Kembali */}
@@ -26,7 +34,7 @@ export default function CatatanTersimpan({ savedNote: savedNoteProp }) {
             </span>
 
             {/* Judul & Subjudul */}
-            <h1 className="text-3xl sm:text-[34px] font-bold text-[#2E5780] tracking-tight mt-4 leading-tight">
+            <h1 className="text-3xl sm:text-[34px] font-extrabold text-[#2E5780] tracking-tight mt-4 leading-tight">
               Catatan konsultasi tersimpan
             </h1>
             <p className="text-xs sm:text-sm text-slate-700 mt-2">
@@ -107,12 +115,14 @@ export default function CatatanTersimpan({ savedNote: savedNoteProp }) {
 
             {/* Keterangan Bawah */}
             <p className="text-xs text-[#1E293B] mt-7">
-              Terhubung ke profil anak Anda.
+                  Terhubung ke profil {savedNote.childName}.
             </p>
           </aside>
 
         </div>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

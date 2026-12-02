@@ -1,61 +1,50 @@
+import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { Link } from '@inertiajs/react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
+import ChildSelector from '@/Components/common/ChildSelector';
 
-// Dummy data sementara sebelum terhubung ke API Laravel (GET /api/ortu/balita/:id/buku-kia)
-const BUKU_KIA_DATA = {
-  namaPanggilan: 'Aruna',
-  linimasa: [
-    {
-      id: 1,
-      tanggal: '10 Nov 2026',
-      aktivitas: 'Pengukuran bulanan',
-      catatan: 'Berat 10,2 kg · panjang 80,5 cm',
-      status: 'Tercatat oleh kader',
-    },
-    {
-      id: 2,
-      tanggal: '10 Nov 2026',
-      aktivitas: 'Catatan imunisasi keluarga',
-      catatan: 'Perlu dicocokkan dengan Buku KIA',
-      status: 'Menunggu verifikasi',
-    },
-    {
-      id: 3,
-      tanggal: '10 Okt 2026',
-      aktivitas: 'Pengukuran bulanan',
-      catatan: 'Berat 10,2 kg · panjang 79,8 cm',
-      status: 'Tercatat oleh kader',
-    },
-    {
-      id: 4,
-      tanggal: '10 Sep 2026',
-      aktivitas: 'Kunjungan posyandu',
-      catatan: 'Pengukuran dan pendampingan',
-      status: 'Tercatat oleh kader',
-    },
-  ],
-  ringkasan: {
-    pengukuranTerakhir: '10,2 kg',
-    detailPengukuran: 'Panjang 80,5 cm · 10 Nov',
-    totalKunjungan: '6 kali',
-    periodeKunjungan: 'Juni–November 2026',
-  },
-};
+function formatDate(value, options = { day: 'numeric', month: 'short', year: 'numeric' }) {
+  if (!value) return 'Belum ada data';
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  if (!year || !month || !day) return 'Belum ada data';
+  return new Intl.DateTimeFormat('id-ID', options).format(new Date(year, month - 1, day));
+}
 
-export default function BukuKiaDigital() {
+function formatNumber(value) {
+  return value === null || value === undefined
+    ? '—'
+    : Number(value).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+export default function BukuKiaDigital({ selectedChild = null, timeline = [], summary = {} }) {
+  const latestMeasurement = summary.latest_measurement;
+  const BUKU_KIA_DATA = {
+    namaPanggilan: selectedChild?.nickname || selectedChild?.name || 'anak',
+    linimasa: timeline,
+    ringkasan: {
+      pengukuranTerakhir: latestMeasurement ? `${formatNumber(latestMeasurement.weight_kg)} kg` : 'Belum ada data',
+      detailPengukuran: latestMeasurement
+        ? `Panjang ${formatNumber(latestMeasurement.height_cm)} cm · ${formatDate(latestMeasurement.measured_at, { day: 'numeric', month: 'short' })}`
+        : 'Belum ada data pengukuran',
+      totalKunjungan: `${summary.visits_count ?? 0} kali`,
+      periodeKunjungan: summary.visit_period_label || 'Belum ada kunjungan',
+    },
+  };
+
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Kartu Putih Utama */}
         <section className="bg-white rounded-[28px] p-7 sm:p-10 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
           {/* Judul Halaman */}
-          <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+          <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
             Buku KIA pendamping {BUKU_KIA_DATA.namaPanggilan}
           </h1>
+          <ChildSelector selectedChildId={selectedChild?.id} className="mt-3" />
 
           {/* Subjudul Bagian Tabel */}
           <h2 className="text-lg sm:text-[21px] font-semibold text-[#2E5780] tracking-tight mt-6">
@@ -89,6 +78,13 @@ export default function BukuKiaDigital() {
                     </td>
                   </tr>
                 ))}
+                {BUKU_KIA_DATA.linimasa.length === 0 && (
+                  <tr>
+                    <td colSpan="4" className="py-5 px-4 text-center text-slate-500">
+                      Belum ada catatan di Buku KIA.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -140,6 +136,8 @@ export default function BukuKiaDigital() {
           </div>
         </section>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

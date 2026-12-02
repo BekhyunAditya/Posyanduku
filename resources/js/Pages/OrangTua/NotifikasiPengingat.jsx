@@ -1,11 +1,81 @@
+import OrtuFooter from '@/Components/layout/OrtuFooter';
 import { useState, useEffect } from 'react';
-import { Link } from '@inertiajs/react';
+import axios from 'axios';
+import { Link, router } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import NavbarOrtu from '@/Components/layout/NavbarOrtu';
 
 const NOTIFICATION_STORAGE_KEY = 'posyanduku_notifications_enabled';
 
+const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+function formatNotificationDate(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]}`;
+}
+
 export default function NotifikasiPengingat() {
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loadState, setLoadState] = useState('loading');
+  const [isMarking, setIsMarking] = useState(false);
+
+  useEffect(() => {
+    let isActive = true;
+
+    axios.get(route('notifications.unread'), {
+      headers: { Accept: 'application/json' },
+    }).then(({ data }) => {
+      if (!isActive) return;
+      setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+      setUnreadCount(data.unread_count ?? 0);
+      setLoadState('ready');
+    }).catch(() => {
+      if (isActive) setLoadState('error');
+    });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const syncUnreadBadge = () => {
+    router.reload({ only: ['unreadNotificationsCount'] });
+  };
+
+  const handleMarkAsRead = async (notificationId) => {
+    setIsMarking(true);
+    try {
+      const { data } = await axios.patch(
+        route('notifications.read', notificationId),
+        {},
+        { headers: { Accept: 'application/json' } },
+      );
+      setNotifications((prev) => prev.filter((item) => item.id !== notificationId));
+      setUnreadCount(data.unread_count ?? 0);
+      syncUnreadBadge();
+    } catch {
+      setLoadState('error');
+    } finally {
+      setIsMarking(false);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    setIsMarking(true);
+    try {
+      await axios.patch(route('notifications.read-all'), {}, { headers: { Accept: 'application/json' } });
+      setNotifications([]);
+      setUnreadCount(0);
+      syncUnreadBadge();
+    } catch {
+      setLoadState('error');
+    } finally {
+      setIsMarking(false);
+    }
+  };
+
   const [isNotifEnabled, setIsNotifEnabled] = useState(() => {
     try {
       return localStorage.getItem(NOTIFICATION_STORAGE_KEY) === 'true';
@@ -36,98 +106,105 @@ export default function NotifikasiPengingat() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-14">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#1E293B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
       {/* Floating Navbar Orang Tua */}
       <NavbarOrtu />
 
       {/* Konten Utama */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <main className="flex-1 max-w-[1224px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
         {/* Judul Halaman */}
-        <h1 className="text-2xl sm:text-[32px] font-bold text-[#2E5780] tracking-tight">
+        <h1 className="text-2xl sm:text-[32px] font-extrabold text-[#2E5780] tracking-tight">
           Notifikasi & Pengingat
         </h1>
 
         {/* Tata Letak 2 Kolom */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 mt-6 items-start">
 
-          {/* Kolom Kiri: Daftar 3 Kartu Pengingat */}
+          {/* Kolom Kiri: Daftar Notifikasi dari Backend */}
           <div className="lg:col-span-7 space-y-5">
 
-            {/* Kartu 1: Kunjungan Posyandu */}
-            <section className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-              <h2 className="text-lg sm:text-[19px] font-bold text-[#2E5780]">
-                Kunjungan Posyandu Melati 01
-              </h2>
+            {loadState === 'loading' && (
+              <section className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+                <p className="text-sm text-slate-500">Memuat notifikasi…</p>
+              </section>
+            )}
 
-              <div className="mt-3">
-                <span className="inline-block bg-[#2E5780] text-white text-sm sm:text-base font-semibold px-4 py-1 rounded-full">
-                  20 November
+            {loadState === 'error' && (
+              <section role="alert" className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+                <p className="text-sm text-[#1D3B58]">
+                  Notifikasi belum berhasil dimuat. Silakan muat ulang halaman.
+                </p>
+              </section>
+            )}
+
+            {loadState === 'ready' && notifications.length === 0 && (
+              <section className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+                <h2 className="text-lg sm:text-[19px] font-bold text-[#2E5780]">
+                  Belum ada notifikasi baru
+                </h2>
+                <p className="text-sm text-slate-500 mt-2">
+                  Pengingat jadwal posyandu dan hasil pengukuran akan muncul di sini.
+                </p>
+              </section>
+            )}
+
+            {loadState === 'ready' && notifications.length > 0 && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-block bg-[#BBDDF7] text-[#1D3B58] text-xs font-semibold px-3.5 py-1 rounded-full">
+                  {unreadCount} belum dibaca
                 </span>
-              </div>
-
-              <p className="text-base sm:text-lg font-bold italic text-[#F3831E] mt-3">
-                08:00 – 11:00 WIB
-              </p>
-
-              <p className="text-sm sm:text-[15px] font-bold text-[#2E5780] mt-2.5">
-                Balai RW 03 Posyandu Melati
-              </p>
-
-              <div className="mt-4">
-                <Link
-                  href="/ortu/panduan-kunjungan"
-                  className="inline-block border border-[#2E5780] text-[#2E5780] hover:bg-slate-50 text-xs font-semibold px-8 py-2 rounded-full transition-colors"
+                <button
+                  type="button"
+                  onClick={handleMarkAllAsRead}
+                  disabled={isMarking}
+                  className="text-xs font-bold text-[#2E5780] hover:underline disabled:opacity-60 cursor-pointer"
                 >
-                  Buka Checklist
-                </Link>
+                  Tandai semua dibaca
+                </button>
               </div>
-            </section>
+            )}
 
-            {/* Kartu 2: Hasil Pengukuran Anak */}
-            <section className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-              <h2 className="text-lg sm:text-[19px] font-bold text-[#2E5780]">
-                Hasil Pengukuran Anak
-              </h2>
+            {notifications.map((notification) => (
+              <section
+                key={notification.id}
+                className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]"
+              >
+                <h2 className="text-lg sm:text-[19px] font-bold text-[#2E5780]">
+                  {notification.title}
+                </h2>
 
-              <div className="mt-3">
-                <span className="inline-block bg-[#2E5780] text-white text-sm sm:text-base font-semibold px-4 py-1 rounded-full">
-                  10 November
-                </span>
-              </div>
+                {formatNotificationDate(notification.created_at) && (
+                  <div className="mt-3">
+                    <span className="inline-block bg-[#2E5780] text-white text-sm sm:text-base font-semibold px-4 py-1 rounded-full">
+                      {formatNotificationDate(notification.created_at)}
+                    </span>
+                  </div>
+                )}
 
-              <p className="text-sm sm:text-[15px] font-bold text-[#2E5780] mt-3.5">
-                Catatan pengukuran Aruna
-              </p>
+                <p className="text-sm sm:text-[15px] font-bold text-[#2E5780] mt-3.5">
+                  {notification.message}
+                </p>
 
-              <div className="mt-4">
-                <Link
-                  href="/ortu/pertumbuhan"
-                  className="inline-block border border-[#2E5780] text-[#2E5780] hover:bg-slate-50 text-xs font-semibold px-10 py-2 rounded-full transition-colors"
-                >
-                  Lihat Hasil
-                </Link>
-              </div>
-            </section>
-
-            {/* Kartu 3: Catatan Imunisasi */}
-            <section className="bg-white rounded-[24px] p-7 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-              <h2 className="text-lg sm:text-[19px] font-bold text-[#2E5780]">
-                Catatan Imunisasi
-              </h2>
-
-              <p className="text-base sm:text-lg font-bold italic text-[#F3831E] leading-snug mt-3 max-w-md">
-                Satu catatan masih menunggu verifikasi tenaga kesehatan
-              </p>
-
-              <div className="mt-4">
-                <Link
-                  href="/ortu/buku-kia"
-                  className="inline-block border border-[#2E5780] text-[#2E5780] hover:bg-slate-50 text-xs font-semibold px-9 py-2 rounded-full transition-colors"
-                >
-                  Lihat Catatan
-                </Link>
-              </div>
-            </section>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  {notification.url && (
+                    <Link
+                      href={notification.url}
+                      className="inline-block border border-[#2E5780] text-[#2E5780] hover:bg-slate-50 text-xs font-semibold px-8 py-2 rounded-full transition-colors"
+                    >
+                      Buka
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleMarkAsRead(notification.id)}
+                    disabled={isMarking}
+                    className="text-xs font-semibold text-[#2E5780] hover:underline disabled:opacity-60 cursor-pointer"
+                  >
+                    Tandai dibaca
+                  </button>
+                </div>
+              </section>
+            ))}
 
           </div>
 
@@ -176,6 +253,8 @@ export default function NotifikasiPengingat() {
 
         </div>
       </main>
+
+      <OrtuFooter />
     </div>
   );
 }

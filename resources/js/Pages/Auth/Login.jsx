@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import Navbar from '@/Components/layout/Navbar';
+import ibuAnakLogin from '@/Assets/images/ibu-anak-login.png';
 
 const ROLES = [
     {
@@ -58,8 +59,11 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-12">
-            <Navbar />
+        <div className="min-h-screen bg-[#F7F5F0] flex flex-col pb-12 font-['Plus_Jakarta_Sans',sans-serif]">
+            {/* Floating Navbar — disamakan lebar container-nya (max-w-[1224px]) dengan <main> */}
+                        <div className="w-full [&>header>div]:max-w-[1224px] [&>div]:max-w-[1224px] [&_nav]:max-w-[1224px]">
+                            <Navbar />
+                        </div>
 
             <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
@@ -260,7 +264,7 @@ export default function Login() {
                                 />
 
                                 <img
-                                    src="/images/ibu-anak-login.png"
+                                    src={ibuAnakLogin}
                                     alt="Ibu dan balita PosyanduKu"
                                     className="relative z-10 w-full object-contain rounded-b-[22px] select-none"
                                 />

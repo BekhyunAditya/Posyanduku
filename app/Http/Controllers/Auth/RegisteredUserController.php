@@ -33,14 +33,20 @@ class RegisteredUserController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
+            'phone' => ['nullable', 'string', 'max:30'],
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'privacy_accepted' => ['required', 'accepted'],
         ]);
+
+        $phone = trim((string) $request->input('phone', ''));
 
         $user = User::create([
             'name' => $request->name,
+            'phone' => $phone !== '' ? $phone : null,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'privacy_accepted_at' => now(),
         ]);
 
         event(new Registered($user));
